@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SPCLAW - 反应测试</title>
+    <style>
+        :root { --red: #ff0055; --green: #0aff00; --bg: #0a0a1a; }
+        * { touch-action: none; user-select: none; -webkit-user-select: none; }
+        body {
+            margin: 0; padding: 0; background: var(--bg);
+            font-family: 'Microsoft YaHei', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; min-height: 100vh; overflow: hidden; color: #fff;
+        }
+        .header { font-size: 24px; font-weight: bold; color: #00f3ff; text-shadow: 0 0 10px #00f3ff; margin-bottom: 20px; }
+        #game-area {
+            width: 90%; max-width: 350px; height: 300px;
+            border-radius: 20px; display: flex; align-items: center; justify-content: center;
+            font-size: 32px; font-weight: bold; text-align: center;
+            cursor: pointer; box-shadow: 0 0 20px rgba(255,255,255,0.1);
+            transition: background 0.2s;
+            padding: 20px;
+        }
+        .red { background: var(--red) !important; color: #fff; }
+        .green { background: var(--green) !important; color: #000; }
+        .blue { background: #00f3ff !important; color: #000; }
+        .result { font-size: 20px; margin-top: 20px; color: #aaa; }
+        .bottom { margin-top: 30px; font-size: 14px; color: #ff0055; }
+    </style>
+</head>
+<body>
+    <div class="header">SPCLAW 反应测试</div>
+    <div id="game-area" class="blue" onclick="clickArea()">
+        点击开始
+    </div>
+    <div class="result" id="res">准备好了吗？</div>
+    <div class="bottom">Lian AI社</div>
+
+    <script>
+        // ========== 平台对接 ==========
+        let _spclaw_gameId = null;
+        let _spclaw_userId = null;
+        let _spclaw_isGuest = true;
+
+        window.addEventListener('message', function(e) {
+            if (e.data && e.data.type === 'spclaw_user') {
+                _spclaw_gameId = e.data.gameId;
+                _spclaw_userId = e.data.userId || 0;
+                _spclaw_isGuest = e.data.isGuest !== false;
+                console.log('[SPCLAW] 收到用户信息：', e.data);
+            }
+        });
+
+        function submitScore(score) {
+            if (_spclaw_isGuest || !_spclaw_gameId || !_spclaw_userId) {
+                console.log('[SPCLAW] 游客模式，不提交成绩');
+                return;
+            }
+            window.parent.postMessage({
+                type: 'spclaw_score',
+                gameId: _spclaw_gameId,
+                score: score
+            }, '*');
+            console.log('[SPCLAW] 已提交成绩：' + score);
+        }
+
+        // ========== 游戏逻辑（5轮制）==========
+        const area = document.getElementById('game-area');
+        const res = document.getElementById('res');
+        let state = 'wait';    // wait, ready, go, result, finish
+        let startTime, timer;
+        let round = 0;
+        const maxRounds = 5;
+        let times = [];        // 记录每次有效反应时间
+
+        function showRoundInfo() {
+            document.querySelector('.bottom').innerHTML =
+                'Lian AI社 ｜ 第 ' + (round + 1) + '/' + maxRounds + ' 轮' +
+                (times.length > 0 ? ' ｜ 最佳 ' + Math.min(...times) + 'ms' : '');
+        }
+
+        function clickArea() {
+            if (state === 'wait') {
+                startGame();
+            } else if (state === 'ready') {
+                // 提前点击——记一次失误但不计入有效轮次
+                clearTimeout(timer);
+                area.className = 'red';
+                area.innerText = "太早了！再试";
+                res.innerText = "等变绿再点哦";
+                state = 'result';
+                setTimeout(() => {
+                    if (state === 'result') startGame();
+                }, 1200);
+            } else if (state === 'go') {
+                let time = Date.now() - startTime;
+                times.push(time);
+                area.className = 'green';
+                area.innerText = time + " ms";
+                res.innerText = time < 200 ? "超快！🔥" : (time < 350 ? "不错 👍" : (time < 500 ? "还行 😅" : "有点慢 🐢"));
+                round++;
+                if (round >= maxRounds) {
+                    showFinalResult();
+                } else {
+                    state = 'result';
+                    setTimeout(() => { startGame(); }, 1500);
+                }
+            } else if (state === 'finish') {
+                resetGame();
+            }
+        }
+
+        function startGame() {
+            state = 'ready';
+            area.className = 'red';
+            area.innerText = "等变绿...";
+            res.innerText = "千万别急！";
+            showRoundInfo();
+            let delay = 1000 + Math.random() * 3000;
+            timer = setTimeout(() => {
+                if (state === 'ready') {
+                    state = 'go';
+                    area.className = 'green';
+                    area.innerText = "点我!";
+                    startTime = Date.now();
+                }
+            }, delay);
+        }
+
+        function showFinalResult() {
+            state = 'finish';
+            let avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+            let best = Math.min(...times);
+            // 分数 = 越快越高
+            let score = times.reduce((sum, t) => sum + Math.max(1, 500 - t), 0);
+            submitScore(score);
+
+            area.className = 'blue';
+            area.innerText = '🎯 完成!';
+            document.querySelector('.header').innerHTML = '🏆 反应测试结果';
+            res.innerHTML =
+                '平均 <b style="color:#0aff00">' + avg + 'ms</b> ｜ 最佳 <b style="color:#ff0">' + best + 'ms</b> ｜ 得分 <b style="color:#ff0055">' + score + '</b>';
+            document.querySelector('.bottom').innerHTML = '点击再玩一次 🔄 ｜ Lian AI社';
+        }
+
+        function resetGame() {
+            round = 0;
+            times = [];
+            state = 'wait';
+            document.querySelector('.header').innerHTML = 'SPCLAW 反应测试';
+            area.className = 'blue';
+            area.innerText = '点击开始';
+            res.innerText = '准备好了吗？';
+            document.querySelector('.bottom').innerHTML = 'Lian AI社 ｜ ' + maxRounds + '轮制';
+        }
+    </script>
+</body>
+</html>

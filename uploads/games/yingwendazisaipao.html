@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>英文打字赛跑</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{overflow:hidden;background:#e8f5e9;font-family:'Microsoft YaHei',sans-serif}
+canvas{display:block;position:fixed;top:0;left:0;z-index:0}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+.card{background:linear-gradient(145deg,#fff8e1,#fff);border:4px solid #ffb300;border-radius:24px;padding:24px;text-align:center;max-width:460px;width:94%;color:#3e2723;box-shadow:0 20px 60px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto}
+.card::-webkit-scrollbar{width:4px}.card::-webkit-scrollbar-thumb{background:#d7ccc8;border-radius:2px}
+.card h1{font-size:26px;font-weight:900;color:#e65100;margin-bottom:6px}
+.card h2{font-size:20px;font-weight:800;color:#e65100;margin-bottom:12px}
+.card p{font-size:12px;color:#8d6e63;line-height:1.6;margin-bottom:10px}
+
+.btn{border:none;cursor:pointer;border-radius:50px;font-weight:800;transition:all .15s}
+.btn-big{padding:14px 45px;font-size:18px;letter-spacing:3px;background:linear-gradient(135deg,#ff9800,#f57c00);color:white;box-shadow:0 5px 0 #e65100}
+.btn-sm{padding:10px 28px;font-size:14px;background:linear-gradient(135deg,#ff9800,#f57c00);color:white;box-shadow:0 3px 0 #e65100}
+.btn-ghost{padding:8px 20px;font-size:12px;background:#fff3e0;color:#e65100;border:2px solid #ffcc80}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(2px);box-shadow:none}
+.btn-row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+
+.rules{background:#fff3e0;border:2px solid #ffe0b2;border-radius:14px;padding:12px 16px;margin-bottom:14px;text-align:left}
+.rules div{font-size:12px;color:#4e342e;margin-bottom:4px;display:flex;gap:6px}
+.rules b{color:#e65100}
+
+/* 难度选择 */
+.level-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.level-card{padding:12px 8px;border:3px solid #ffe0b2;border-radius:14px;background:#fff8e1;cursor:pointer;transition:all .15s;text-align:center}
+.level-card:hover{border-color:#ff9800;transform:translateY(-2px)}
+.level-card.picked{border-color:#ff6d00;background:#ffe0b2;box-shadow:0 0 12px rgba(255,152,0,.25)}
+.level-emoji{font-size:28px;display:block;margin-bottom:4px}
+.level-name{font-size:13px;font-weight:800;color:#4e342e}
+.level-desc{font-size:10px;color:#8d6e63;margin-top:2px}
+.level-words{font-size:9px;color:#a1887f;margin-top:3px}
+
+/* 游戏界面 */
+.game-ui{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;display:flex;flex-direction:column;pointer-events:none}
+.game-top{padding:10px 15px;display:flex;justify-content:space-between;align-items:center;pointer-events:auto}
+.g-hud{background:rgba(255,255,255,.88);border:2px solid #ffcc80;border-radius:12px;padding:4px 12px}
+.g-hud-l{font-size:8px;color:#8d6e63;font-weight:600}.g-hud-v{font-size:16px;font-weight:900;color:#e65100}
+.g-hud-combo{background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:white;font-size:14px;font-weight:900;padding:3px 12px;border-radius:16px;display:none}
+
+/* 打字区域 */
+.type-area{
+    position:fixed;bottom:0;left:0;right:0;
+    background:rgba(255,255,255,.95);
+    border-top:3px solid #ffcc80;
+    padding:12px 16px 20px;
+    z-index:20;
+    pointer-events:auto;
+}
+.word-display{
+    text-align:center;margin-bottom:10px;
+    font-size:14px;color:#8d6e63;
+}
+.word-chinese{font-size:12px;color:#a1887f;margin-bottom:4px}
+.word-english{
+    font-size:32px;font-weight:900;letter-spacing:4px;
+    font-family:'Courier New',monospace;
+    min-height:42px;
+}
+.char-pending{color:#bdbdbd}
+.char-correct{color:#43a047}
+.char-wrong{color:#e53935;text-decoration:underline}
+.char-current{color:#e65100;background:#fff3e0;border-radius:4px;padding:0 2px}
+
+.type-input{
+    width:100%;padding:12px 16px;
+    border:3px solid #ffe0b2;border-radius:14px;
+    font-size:18px;font-family:'Courier New',monospace;
+    outline:none;text-align:center;
+    letter-spacing:3px;
+    background:#fff;color:#3e2723;
+}
+.type-input:focus{border-color:#ff9800}
+.type-input.wrong{border-color:#e53935;background:#ffebee}
+.type-input.correct{border-color:#43a047;background:#e8f5e9}
+
+.type-stats{
+    display:flex;justify-content:center;gap:16px;
+    margin-top:8px;font-size:11px;color:#8d6e63;
+}
+.type-stats b{color:#e65100}
+
+/* 进度条 */
+.progress-bar{
+    position:fixed;top:50px;left:15px;right:15px;
+    height:8px;background:rgba(0,0,0,.06);
+    border-radius:4px;overflow:hidden;z-index:15;
+}
+.progress-fill{height:100%;border-radius:4px;transition:width .3s;background:linear-gradient(90deg,#66bb6a,#43a047)}
+.progress-enemy{height:100%;border-radius:4px;position:absolute;top:0;transition:width .3s;background:linear-gradient(90deg,#ef5350,#c62828)}
+
+/* 跑道角色 */
+.runner-track{
+    position:fixed;top:60px;left:0;right:0;height:120px;z-index:5;
+    pointer-events:none;overflow:hidden;
+}
+
+/* 成绩大屏 */
+.score-big{font-size:42px;font-weight:900;color:#ff6b6b;margin:6px 0}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat-box{background:#fff8e1;border:2px solid #ffe0b2;border-radius:10px;padding:8px}
+.stat-box-v{font-size:18px;font-weight:900;color:#e65100}
+.stat-box-l{font-size:9px;color:#8d6e63}
+
+/* 成长记录 */
+.history-section{margin-top:12px;text-align:left}
+.history-title{font-size:14px;font-weight:800;color:#e65100;margin-bottom:8px;text-align:center}
+.history-row{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#fff8e1;border-radius:8px;margin-bottom:4px;border:1px solid #ffe0b2;font-size:11px}
+.history-date{color:#8d6e63}.history-wpm{font-weight:800;color:#e65100}.history-acc{color:#43a047;font-weight:600}
+.history-level{font-size:10px;color:#a1887f}
+.trend-up{color:#43a047}.trend-down{color:#e53935}.trend-same{color:#9e9e9e}
+.history-empty{text-align:center;color:#a1887f;font-size:12px;padding:12px}
+
+/* 图表 */
+.chart-box{background:#fff8e1;border:2px solid #ffe0b2;border-radius:12px;padding:12px;margin:10px 0}
+.chart-title{font-size:12px;font-weight:700;color:#e65100;margin-bottom:8px;text-align:center}
+.chart-bars{display:flex;align-items:flex-end;gap:4px;height:80px;justify-content:center}
+.chart-bar{width:20px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#ff9800,#f57c00);position:relative;min-height:4px;transition:height .5s}
+.chart-bar-label{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font-size:8px;color:#8d6e63;white-space:nowrap}
+.chart-bar-val{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:9px;color:#e65100;font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- 开始 -->
+<div class="overlay" id="startScreen">
+<div class="card">
+    <h1>SPCLAW⌨️ 英文打字赛跑 🏃</h1>
+    <div class="rules">
+        <div style="text-align:center;font-weight:700;color:#e65100;margin-bottom:6px">📖 玩法</div>
+        <div><span>⌨️</span><span>看到单词后 <b>快速准确</b> 地打出来</span></div>
+        <div><span>🏃</span><span>打得越快，你的角色 <b>跑得越快</b></span></div>
+        <div><span>👾</span><span>对手会 <b>追你</b>，被追上就输了！</span></div>
+        <div><span>🔥</span><span>连续正确触发 <b>连击加速</b></span></div>
+        <div><span>📊</span><span>记录你的 <b>速度和准确率</b>，见证成长！</span></div>
+    </div>
+    <div style="font-size:14px;font-weight:700;color:#e65100;margin-bottom:8px">🎯 选择难度</div>
+    <div class="level-grid" id="levelGrid"></div>
+    <button class="btn btn-big" onclick="startGame()">开 始 比 赛</button>
+    <div class="btn-row">
+        <button class="btn btn-ghost" onclick="showHistory()">📊 我的成长</button>
+    </div>
+</div></div>
+
+<!-- 游戏HUD -->
+<div class="game-ui" id="gameUI" style="display:none">
+    <div class="game-top">
+        <div class="g-hud"><div class="g-hud-l">分数</div><div class="g-hud-v" id="gScore">0</div></div>
+        <div class="g-hud"><div class="g-hud-l">速度</div><div class="g-hud-v" id="gWPM">0 WPM</div></div>
+        <div class="g-hud-combo" id="gCombo">🔥 x3</div>
+        <div class="g-hud"><div class="g-hud-l">剩余</div><div class="g-hud-v" id="gLeft">30</div></div>
+        <div class="g-hud" style="cursor:pointer;pointer-events:auto" onclick="pauseGame()">⏸️</div>
+    </div>
+</div>
+
+<!-- 进度条 -->
+<div class="progress-bar" id="progressBar" style="display:none">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    <div class="progress-enemy" id="progressEnemy" style="width:0%"></div>
+</div>
+
+<!-- 打字区域 -->
+<div class="type-area" id="typeArea" style="display:none">
+    <div class="word-display">
+        <div class="word-chinese" id="wordChinese"></div>
+        <div class="word-english" id="wordEnglish"></div>
+    </div>
+    <input class="type-input" id="typeInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="在这里打字...">
+    <div class="type-stats">
+        <span>正确 <b id="statCorrect">0</b></span>
+        <span>错误 <b id="statWrong">0</b></span>
+        <span>准确率 <b id="statAcc">100%</b></span>
+        <span>连击 <b id="statCombo">0</b></span>
+    </div>
+</div>
+
+<!-- 暂停 -->
+<div class="overlay" id="pauseScreen" style="display:none">
+<div class="card">
+    <h2>⏸️ 暂停</h2>
+    <div class="btn-row" style="flex-direction:column;gap:10px">
+        <button class="btn btn-sm" onclick="resumeGame()">▶️ 继续</button>
+        <button class="btn btn-ghost" onclick="quitGame()">🏠 返回</button>
+    </div>
+</div></div>
+
+<!-- 结束 -->
+<div class="overlay" id="endScreen" style="display:none">
+<div class="card">
+    <h1 id="endTitle">🎉 比赛结束</h1>
+    <div class="score-big" id="finalScore">0</div>
+    <div id="endMsg" style="font-size:13px;color:#8d6e63;margin-bottom:8px"></div>
+    <div class="stats-grid">
+        <div class="stat-box"><div class="stat-box-v" id="fWPM">0</div><div class="stat-box-l">WPM速度</div></div>
+        <div class="stat-box"><div class="stat-box-v" id="fAcc">0%</div><div class="stat-box-l">准确率</div></div>
+        <div class="stat-box"><div class="stat-box-v" id="fCombo">0</div><div class="stat-box-l">最高连击</div></div>
+        <div class="stat-box"><div class="stat-box-v" id="fCorrect">0</div><div class="stat-box-l">正确数</div></div>
+        <div class="stat-box"><div class="stat-box-v" id="fWrong">0</div><div class="stat-box-l">错误数</div></div>
+        <div class="stat-box"><div class="stat-box-v" id="fTime">0s</div><div class="stat-box-l">用时</div></div>
+    </div>
+    <div id="trendBox"></div>
+    <div class="btn-row">
+        <button class="btn btn-ghost" onclick="quitGame()">返回</button>
+        <button class="btn btn-sm" onclick="startGame()">再来一次</button>
+    </div>
+</div></div>
+
+<!-- 成长记录 -->
+<div class="overlay" id="historyScreen" style="display:none">
+<div class="card">
+    <h2>📊 我的成长记录</h2>
+    <div id="historyChart"></div>
+    <div id="historyList"></div>
+    <div class="btn-row"><button class="btn btn-ghost" onclick="closeHistory()">关闭</button></div>
+</div></div>
+
+<script>
+// ====== 平台衔接 ======
+var _su=null,_sg=null;
+window.addEventListener('message',function(e){if(!e.data||e.data.type!=='spclaw_user')return;_su=e.data;_sg=e.data.gameId});
+function reportScore(s){if(!_sg||!window.parent||window.parent===window)return;window.parent.postMessage({type:'spclaw_score',gameId:_sg,score:s},'*')}
+
+// ====== 单词库 ======
+var WORDS = {
+    // 小学低年级（1-2年级）
+    primary_low: {
+        name: '小学低年级', desc: '1-2年级', emoji: '🌱',
+        sample: 'cat dog sun',
+        words: [
+            {en:'cat',zh:'猫'},{en:'dog',zh:'狗'},{en:'sun',zh:'太阳'},{en:'red',zh:'红色'},
+            {en:'big',zh:'大的'},{en:'map',zh:'地图'},{en:'hat',zh:'帽子'},{en:'cup',zh:'杯子'},
+            {en:'pen',zh:'钢笔'},{en:'box',zh:'盒子'},{en:'run',zh:'跑'},{en:'sit',zh:'坐'},
+            {en:'fly',zh:'飞'},{en:'egg',zh:'蛋'},{en:'bus',zh:'公交车'},{en:'bed',zh:'床'},
+            {en:'bag',zh:'包'},{en:'leg',zh:'腿'},{en:'ear',zh:'耳朵'},{en:'eye',zh:'眼睛'},
+            {en:'one',zh:'一'},{en:'two',zh:'二'},{en:'six',zh:'六'},{en:'ten',zh:'十'},
+            {en:'boy',zh:'男孩'},{en:'toy',zh:'玩具'},{en:'hot',zh:'热的'},{en:'ice',zh:'冰'},
+            {en:'ant',zh:'蚂蚁'},{en:'bee',zh:'蜜蜂'},{en:'pig',zh:'猪'},{en:'cow',zh:'牛'},
+            {en:'dad',zh:'爸爸'},{en:'mom',zh:'妈妈'},{en:'yes',zh:'是'},{en:'day',zh:'天'},
+            {en:'eat',zh:'吃'},{en:'sky',zh:'天空'},{en:'sea',zh:'海'},{en:'fan',zh:'风扇'},
+        ]
+    },
+    // 小学中年级（3-4年级）
+    primary_mid: {
+        name: '小学中年级', desc: '3-4年级', emoji: '🌿',
+        sample: 'apple happy school',
+        words: [
+            {en:'apple',zh:'苹果'},{en:'happy',zh:'快乐的'},{en:'school',zh:'学校'},{en:'water',zh:'水'},
+            {en:'table',zh:'桌子'},{en:'chair',zh:'椅子'},{en:'green',zh:'绿色'},{en:'white',zh:'白色'},
+            {en:'black',zh:'黑色'},{en:'brown',zh:'棕色'},{en:'bread',zh:'面包'},{en:'juice',zh:'果汁'},
+            {en:'lunch',zh:'午餐'},{en:'dance',zh:'跳舞'},{en:'music',zh:'音乐'},{en:'sport',zh:'运动'},
+            {en:'hello',zh:'你好'},{en:'sorry',zh:'对不起'},{en:'thank',zh:'谢谢'},{en:'snake',zh:'蛇'},
+            {en:'tiger',zh:'老虎'},{en:'panda',zh:'熊猫'},{en:'horse',zh:'马'},{en:'sheep',zh:'羊'},
+            {en:'house',zh:'房子'},{en:'cloud',zh:'云'},{en:'river',zh:'河流'},{en:'stone',zh:'石头'},
+            {en:'train',zh:'火车'},{en:'plane',zh:'飞机'},{en:'clock',zh:'时钟'},{en:'phone',zh:'电话'},
+            {en:'month',zh:'月份'},{en:'light',zh:'光'},{en:'night',zh:'夜晚'},{en:'queen',zh:'女王'},
+            {en:'round',zh:'圆的'},{en:'young',zh:'年轻的'},{en:'grass',zh:'草'},{en:'smile',zh:'微笑'},
+        ]
+    },
+    // 小学高年级（5-6年级）
+    primary_high: {
+        name: '小学高年级', desc: '5-6年级', emoji: '🌳',
+        sample: 'teacher computer library',
+        words: [
+            {en:'teacher',zh:'老师'},{en:'student',zh:'学生'},{en:'computer',zh:'电脑'},{en:'library',zh:'图书馆'},
+            {en:'kitchen',zh:'厨房'},{en:'bedroom',zh:'卧室'},{en:'weather',zh:'天气'},{en:'holiday',zh:'假日'},
+            {en:'science',zh:'科学'},{en:'history',zh:'历史'},{en:'English',zh:'英语'},{en:'Chinese',zh:'中文'},
+            {en:'morning',zh:'早上'},{en:'evening',zh:'傍晚'},{en:'country',zh:'国家'},{en:'factory',zh:'工厂'},
+            {en:'kitchen',zh:'厨房'},{en:'garden',zh:'花园'},{en:'market',zh:'市场'},{en:'museum',zh:'博物馆'},
+            {en:'dolphin',zh:'海豚'},{en:'giraffe',zh:'长颈鹿'},{en:'penguin',zh:'企鹅'},{en:'chicken',zh:'鸡'},
+            {en:'present',zh:'礼物'},{en:'holiday',zh:'假期'},{en:'picture',zh:'图片'},{en:'problem',zh:'问题'},
+            {en:'rainbow',zh:'彩虹'},{en:'example',zh:'例子'},{en:'excited',zh:'兴奋的'},{en:'careful',zh:'小心的'},
+            {en:'amazing',zh:'惊人的'},{en:'between',zh:'在…之间'},{en:'popular',zh:'流行的'},{en:'quickly',zh:'快速地'},
+            {en:'reading',zh:'阅读'},{en:'drawing',zh:'画画'},{en:'running',zh:'跑步'},{en:'jumping',zh:'跳跃'},
+        ]
+    },
+    // 初中
+    junior: {
+        name: '初中', desc: '7-9年级', emoji: '📘',
+        sample: 'beautiful experience knowledge',
+        words: [
+            {en:'beautiful',zh:'美丽的'},{en:'important',zh:'重要的'},{en:'different',zh:'不同的'},{en:'knowledge',zh:'知识'},
+            {en:'education',zh:'教育'},{en:'dangerous',zh:'危险的'},{en:'adventure',zh:'冒险'},{en:'wonderful',zh:'精彩的'},
+            {en:'excellent',zh:'优秀的'},{en:'necessary',zh:'必要的'},{en:'introduce',zh:'介绍'},{en:'telephone',zh:'电话'},
+            {en:'chocolate',zh:'巧克力'},{en:'celebrate',zh:'庆祝'},{en:'vegetable',zh:'蔬菜'},{en:'president',zh:'总统'},
+            {en:'attention',zh:'注意力'},{en:'challenge',zh:'挑战'},{en:'pollution',zh:'污染'},{en:'volunteer',zh:'志愿者'},
+            {en:'passenger',zh:'乘客'},{en:'superstar',zh:'超级明星'},{en:'interview',zh:'采访'},{en:'breakfast',zh:'早餐'},
+            {en:'geography',zh:'地理'},{en:'dangerous',zh:'危险的'},{en:'expensive',zh:'昂贵的'},{en:'furniture',zh:'家具'},
+            {en:'hamburger',zh:'汉堡包'},{en:'lemonade',zh:'柠檬水'},{en:'programme',zh:'节目'},{en:'scientist',zh:'科学家'},
+            {en:'apartment',zh:'公寓'},{en:'backpack',zh:'背包'},{en:'calendar',zh:'日历'},{en:'customer',zh:'顾客'},
+            {en:'decision',zh:'决定'},{en:'envelope',zh:'信封'},{en:'fashions',zh:'时尚'},{en:'grateful',zh:'感激的'},
+        ]
+    },
+    // 高中
+    senior: {
+        name: '高中', desc: '10-12年级', emoji: '🎓',
+        sample: 'communication responsibility environment',
+        words: [
+            {en:'communication',zh:'交流'},{en:'responsibility',zh:'责任'},{en:'environment',zh:'环境'},
+            {en:'independence',zh:'独立'},{en:'appreciation',zh:'欣赏'},{en:'conversation',zh:'对话'},
+            {en:'achievement',zh:'成就'},{en:'temperature',zh:'温度'},{en:'organization',zh:'组织'},
+            {en:'disappointed',zh:'失望的'},{en:'professional',zh:'专业的'},{en:'entertainment',zh:'娱乐'},
+            {en:'encyclopedia',zh:'百科全书'},{en:'architecture',zh:'建筑'},{en:'civilization',zh:'文明'},
+            {en:'photographic',zh:'摄影的'},{en:'accidentally',zh:'意外地'},{en:'concentration',zh:'集中'},
+            {en:'investigation',zh:'调查'},{en:'extraordinary',zh:'非凡的'},{en:'manufacturing',zh:'制造'},
+            {en:'approximately',zh:'大约'},{en:'determination',zh:'决心'},{en:'uncomfortable',zh:'不舒服的'},
+            {en:'advertisement',zh:'广告'},{en:'international',zh:'国际的'},{en:'recommendation',zh:'推荐'},
+            {en:'championship',zh:'冠军赛'},{en:'understanding',zh:'理解'},{en:'disadvantage',zh:'劣势'},
+            {en:'construction',zh:'建设'},{en:'transportation',zh:'运输'},{en:'consideration',zh:'考虑'},
+            {en:'contributions',zh:'贡献'},{en:'discrimination',zh:'歧视'},{en:'encouragement',zh:'鼓励'},
+            {en:'establishment',zh:'建立'},{en:'identification',zh:'识别'},{en:'pronunciation',zh:'发音'},
+            {en:'qualification',zh:'资格'},
+        ]
+    }
+};
+
+// ====== Canvas背景 ======
+var cv=document.getElementById('c'),cx=cv.getContext('2d');
+function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+window.addEventListener('resize',resize);resize();
+
+var bgScroll=0,playerPos=0,enemyPos=0;
+var playerEmoji='🏃',enemyEmoji='👾';
+
+function drawBg(){
+    var W=cv.width,H=cv.height;
+    // 天空
+    var sky=cx.createLinearGradient(0,0,0,H*.6);
+    sky.addColorStop(0,'#87CEEB');sky.addColorStop(1,'#E0F7FA');
+    cx.fillStyle=sky;cx.fillRect(0,0,W,H*.6);
+
+    // 草地
+    var grass=cx.createLinearGradient(0,H*.55,0,H);
+    grass.addColorStop(0,'#66bb6a');grass.addColorStop(1,'#43a047');
+    cx.fillStyle=grass;cx.fillRect(0,H*.55,W,H*.45);
+
+    // 跑道
+    var trackY=H*.35;
+    cx.fillStyle='#e17055';cx.fillRect(0,trackY,W,60);
+    cx.fillStyle='#fdcb6e';
+    for(var i=0;i<30;i++){
+        //var lx=((bgScroll+i*50)%(W+50))-25;
+        var lx=W-((bgScroll * 0.4 +i*50)%(W+50));
+        cx.fillRect(lx,trackY+28,25,4);
+    }
+
+    // 跑道线
+    cx.strokeStyle='#fff';cx.lineWidth=2;cx.setLineDash([10,10]);
+    cx.beginPath();cx.moveTo(0,trackY+30);cx.lineTo(W,trackY+30);cx.stroke();
+    cx.setLineDash([]);
+
+    // 终点旗
+    cx.font='24px serif';
+    cx.fillText('🏁',W-40,trackY+20);
+
+    // 玩家
+    // var pX=30+playerPos*(W-100)/100;
+    // cx.font='32px serif';cx.fillText(playerEmoji,pX,trackY+24);
+// 玩家 动态帧动画 + 水平翻转 朝右跑
+if(!window.playerFrames){
+    window.playerFrames = ['🏃‍♂️','🏃','🚶‍♂️','🏃'];
+    window.playerFrameIdx = 0;
+    window.playerFrameTime = 0;
+}
+window.playerFrameTime++;
+if(window.playerFrameTime > 3){
+    window.playerFrameIdx++;
+    if(window.playerFrameIdx >= window.playerFrames.length) window.playerFrameIdx = 0;
+    window.playerFrameTime = 0;
+}
+let nowPlayerEmoji = window.playerFrames[window.playerFrameIdx];
+
+var pX = 30 + playerPos * (W - 100) / 100;
+cx.font='32px serif';
+
+// 翻转：让玩家朝右
+cx.save();
+cx.translate(pX + 16, trackY + 24);
+cx.scale(-1, 1);   // 水平镜像翻转
+cx.fillText(nowPlayerEmoji, -16, 0);
+cx.restore();
+
+
+    // 对手
+    var eX=30+enemyPos*(W-100)/100;
+    cx.font='28px serif';cx.fillText(enemyEmoji,eX,trackY+52);
+
+    // 云
+    cx.fillStyle='rgba(255,255,255,0.6)';
+    for(var i=0;i<5;i++){
+        //var cloudX=((bgScroll*0.3+i*200)%(W+200))-100;
+        var cloudX=W-((bgScroll*0.3+i*200)%(W+200));
+        cx.beginPath();cx.ellipse(cloudX,30+i*30,50+i*10,14,0,0,Math.PI*2);cx.fill();
+    }
+
+    // 花
+    cx.font='14px serif';
+    var flowers=['🌸','🌺','🌻','🌼'];
+    for(var i=0;i<15;i++){
+       // var fx=((bgScroll*0.8+i*80)%(W+50))-25;
+       var fx=W-((bgScroll*0.4+i*80)%(W+50));
+        cx.fillText(flowers[i%4],fx,H*.54);
+    }
+
+    //bgScroll+=state==='playing'?2:0.5;
+    bgScroll+=state==='playing'?6:0.5;
+}
+
+// ====== 游戏状态 ======
+var state='menu';
+var chosenLevel='primary_low';
+var wordList=[],currentWord=null,wordIndex=0;
+var score=0,combo=0,maxCombo=0,correctCount=0,wrongCount=0,totalChars=0,correctChars=0;
+var startTime=0,wpm=0;
+var TOTAL_WORDS=30;
+var enemySpeed=0;
+
+// 音效
+var ACtx=window.AudioContext||window.webkitAudioContext,actx;
+function initA(){if(!actx)actx=new ACtx()}
+function snd(f,d,t,v){if(!actx)return;var o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.type=t||'sine';o.frequency.setValueAtTime(f,actx.currentTime);g.gain.setValueAtTime(v||.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}
+
+// ====== 难度选择 ======
+function initLevelGrid(){
+    var grid=document.getElementById('levelGrid');grid.innerHTML='';
+    var keys=['primary_low','primary_mid','primary_high','junior','senior'];
+    for(var i=0;i<keys.length;i++){
+        var k=keys[i],w=WORDS[k];
+        var div=document.createElement('div');
+        div.className='level-card'+(chosenLevel===k?' picked':'');
+        div.setAttribute('data-level',k);
+        div.innerHTML='<span class="level-emoji">'+w.emoji+'</span><div class="level-name">'+w.name+'</div><div class="level-desc">'+w.desc+'</div><div class="level-words">如: '+w.sample+'</div>';
+        div.onclick=function(){chosenLevel=this.getAttribute('data-level');initLevelGrid()};
+        grid.appendChild(div);
+    }
+}
+initLevelGrid();
+
+// ====== 核心逻辑 ======
+function shuffleArray(arr){
+    var a=arr.slice();
+    for(var i=a.length-1;i>0;i--){
+        var j=Math.floor(Math.random()*(i+1));
+        var tmp=a[i];a[i]=a[j];a[j]=tmp;
+    }
+    return a;
+}
+
+function nextWord(){
+    if(wordIndex>=wordList.length){
+        gameWin();return;
+    }
+    currentWord=wordList[wordIndex];
+    wordIndex++;
+
+    document.getElementById('wordChinese').textContent='💡 '+currentWord.zh;
+    renderWordDisplay('','');
+    var input=document.getElementById('typeInput');
+    input.value='';input.className='type-input';
+    input.focus();
+
+    document.getElementById('gLeft').textContent=wordList.length-wordIndex+1;
+}
+
+function renderWordDisplay(typed,status){
+    var el=document.getElementById('wordEnglish');
+    var html='';
+    var word=currentWord.en;
+    for(var i=0;i<word.length;i++){
+        if(i<typed.length){
+            if(typed[i].toLowerCase()===word[i].toLowerCase()){
+                html+='<span class="char-correct">'+word[i]+'</span>';
+            }else{
+                html+='<span class="char-wrong">'+word[i]+'</span>';
+            }
+        }else if(i===typed.length){
+            html+='<span class="char-current">'+word[i]+'</span>';
+        }else{
+            html+='<span class="char-pending">'+word[i]+'</span>';
+        }
+    }
+    el.innerHTML=html;
+}
+
+// 打字输入处理
+document.getElementById('typeInput').addEventListener('input',function(){
+    if(state!=='playing'||!currentWord)return;
+    var typed=this.value;
+    var word=currentWord.en;
+
+    renderWordDisplay(typed,'');
+
+    // 检查每个字符
+    var allCorrect=true;
+    for(var i=0;i<typed.length;i++){
+        totalChars++;
+        if(i<word.length&&typed[i].toLowerCase()===word[i].toLowerCase()){
+            correctChars++;
+        }else{
+            allCorrect=false;
+        }
+    }
+
+    // 完成这个单词
+    if(typed.length>=word.length){
+        if(allCorrect&&typed.toLowerCase()===word.toLowerCase()){
+            // 正确！
+            correctCount++;combo++;
+            if(combo>maxCombo)maxCombo=combo;
+            var comboBonus=Math.min(combo,10);
+            var pts=word.length*10*comboBonus;
+            score+=pts;
+
+            this.className='type-input correct';
+            snd(600,.08);snd(900,.06);
+            if(combo>=3){snd(1200,.04)}
+
+            // 玩家前进
+           // playerPos=Math.min(100,(wordIndex/wordList.length)*100);
+
+            setTimeout(function(){nextWord()},300);
+        }else{
+            // 错误
+            wrongCount++;combo=0;
+            score=Math.max(0,score-20);
+            this.className='type-input wrong';
+            snd(200,.15,'sawtooth',.08);
+
+            setTimeout(function(){
+                document.getElementById('typeInput').value='';
+                document.getElementById('typeInput').className='type-input';
+                renderWordDisplay('','');
+                document.getElementById('typeInput').focus();
+            },400);
+        }
+    }
+
+    // 更新统计
+    updateStats();
+});
+
+// 防止回车/空格跳转
+document.getElementById('typeInput').addEventListener('keydown',function(e){
+    if(e.key==='Escape')pauseGame();
+});
+
+function updateStats(){
+    var elapsed=(Date.now()-startTime)/1000/60;
+    if(elapsed>0)wpm=Math.round(correctCount/elapsed);
+    var acc=totalChars>0?Math.round(correctChars/totalChars*100):100;
+
+    document.getElementById('gScore').textContent=score;
+    document.getElementById('gWPM').textContent=wpm+' WPM';
+    document.getElementById('statCorrect').textContent=correctCount;
+    document.getElementById('statWrong').textContent=wrongCount;
+    document.getElementById('statAcc').textContent=acc+'%';
+    document.getElementById('statCombo').textContent=combo;
+
+    var comboEl=document.getElementById('gCombo');
+    if(combo>=3){comboEl.style.display='inline-block';comboEl.textContent='🔥 x'+combo}
+    else{comboEl.style.display='none'}
+
+    // ✅ 正常平稳前进：打完几个单词走几步，绝不提前冲刺
+    // 永远跟着单词数量走，最自然、最稳定
+    playerPos = Math.min(100, (wordIndex / wordList.length) * 100);
+    document.getElementById('progressFill').style.width=playerPos+'%';
+}
+
+// 对手AI
+function updateEnemy(){
+    if(state!=='playing')return;
+    // 对手速度根据难度调整
+    var speeds={primary_low:0.001,primary_mid:0.002,primary_high:0.004,junior:0.01,senior:0.005};
+    enemySpeed=speeds[chosenLevel]||0.12;
+    enemyPos+=enemySpeed;
+    document.getElementById('progressEnemy').style.width=Math.min(100,enemyPos)+'%';
+
+    // 对手追上了
+    if(enemyPos>=100){
+        gameLose();
+    }
+}
+
+// ====== 流程 ======
+function startGame(){
+    initA();resize();
+    var bank=WORDS[chosenLevel];
+    wordList=shuffleArray(bank.words).slice(0,TOTAL_WORDS);
+    wordIndex=0;score=0;combo=0;maxCombo=0;
+    correctCount=0;wrongCount=0;totalChars=0;correctChars=0;
+    startTime=Date.now();wpm=0;
+    playerPos=0;enemyPos=0;
+
+    state='playing';
+    document.getElementById('startScreen').style.display='none';
+    document.getElementById('endScreen').style.display='none';
+    document.getElementById('pauseScreen').style.display='none';
+    document.getElementById('historyScreen').style.display='none';
+    document.getElementById('gameUI').style.display='flex';
+    document.getElementById('progressBar').style.display='block';
+    document.getElementById('typeArea').style.display='block';
+
+    document.getElementById('gLeft').textContent=TOTAL_WORDS;
+    document.getElementById('progressFill').style.width='0%';
+    document.getElementById('progressEnemy').style.width='0%';
+    document.getElementById('gCombo').style.display='none';
+
+    nextWord();
+}
+
+function gameWin(){
+    state='ended';
+    var elapsed=Math.round((Date.now()-startTime)/1000);
+    var acc=totalChars>0?Math.round(correctChars/totalChars*100):100;
+
+    // 分数加成
+    score+=wpm*5+acc*3;
+
+    reportScore(score);
+    saveHistory(wpm,acc,elapsed);
+
+    showEnd(true,elapsed,acc);
+}
+
+function gameLose(){
+    state='ended';
+    var elapsed=Math.round((Date.now()-startTime)/1000);
+    var acc=totalChars>0?Math.round(correctChars/totalChars*100):100;
+
+    reportScore(score);
+    saveHistory(wpm,acc,elapsed);
+
+    showEnd(false,elapsed,acc);
+}
+
+function showEnd(won,elapsed,acc){
+    document.getElementById('gameUI').style.display='none';
+    document.getElementById('progressBar').style.display='none';
+    document.getElementById('typeArea').style.display='none';
+
+    document.getElementById('endTitle').textContent=won?'🎉 你赢了！':'😢 被追上了';
+    document.getElementById('finalScore').textContent=score;
+    document.getElementById('endMsg').textContent=won?'太棒了！你成功跑到终点！':'再快一点就能甩掉对手了！';
+    document.getElementById('fWPM').textContent=wpm;
+    document.getElementById('fAcc').textContent=acc+'%';
+    document.getElementById('fCombo').textContent=maxCombo;
+    document.getElementById('fCorrect').textContent=correctCount;
+    document.getElementById('fWrong').textContent=wrongCount;
+    document.getElementById('fTime').textContent=elapsed+'s';
+
+    // 成长趋势
+    var history=getHistory();
+    var trendHtml='';
+    if(history.length>=2){
+        var prev=history[history.length-2];
+        var wpmDiff=wpm-prev.wpm;
+        var accDiff=acc-prev.acc;
+        trendHtml='<div style="margin-top:8px;font-size:12px;color:#8d6e63">';
+        trendHtml+='相比上次：速度 <b class="'+(wpmDiff>=0?'trend-up':'trend-down')+'">'+(wpmDiff>=0?'↑':'↓')+Math.abs(wpmDiff)+' WPM</b>';
+        trendHtml+=' · 准确率 <b class="'+(accDiff>=0?'trend-up':'trend-down')+'">'+(accDiff>=0?'↑':'↓')+Math.abs(accDiff)+'%</b>';
+        trendHtml+='</div>';
+    }
+    document.getElementById('trendBox').innerHTML=trendHtml;
+
+    document.getElementById('endScreen').style.display='flex';
+}
+
+function pauseGame(){
+    if(state==='playing'){
+        state='paused';
+        document.getElementById('pauseScreen').style.display='flex';
+    }
+}
+function resumeGame(){
+    state='playing';
+    document.getElementById('pauseScreen').style.display='none';
+    document.getElementById('typeInput').focus();
+}
+function quitGame(){
+    state='menu';
+    document.getElementById('pauseScreen').style.display='none';
+    document.getElementById('endScreen').style.display='none';
+    document.getElementById('gameUI').style.display='none';
+    document.getElementById('progressBar').style.display='none';
+    document.getElementById('typeArea').style.display='none';
+    document.getElementById('historyScreen').style.display='none';
+    document.getElementById('startScreen').style.display='flex';
+    initLevelGrid();
+}
+
+// ====== 成长记录（localStorage）======
+function getHistoryKey(){return'spclaw_typing_history_'+chosenLevel}
+function getHistory(){
+    try{return JSON.parse(localStorage.getItem(getHistoryKey()))||[]}catch(e){return[]}
+}
+function saveHistory(wpm,acc,time){
+    var history=getHistory();
+    history.push({
+        date:new Date().toLocaleDateString(),
+        time:new Date().toLocaleTimeString().substring(0,5),
+        wpm:wpm,acc:acc,elapsed:time,score:score,level:chosenLevel
+    });
+    // 最多保留50条
+    if(history.length>50)history=history.slice(-50);
+    localStorage.setItem(getHistoryKey(),JSON.stringify(history));
+}
+
+function showHistory(){
+    var history=getHistory();
+    var chartHtml='';
+    var listHtml='';
+
+    if(!history.length){
+        chartHtml='<div class="history-empty">还没有记录，快去挑战吧！</div>';
+        listHtml='';
+    }else{
+        // 图表（最近10次WPM）
+        var recent=history.slice(-10);
+        var maxWPM=0;
+        for(var i=0;i<recent.length;i++)if(recent[i].wpm>maxWPM)maxWPM=recent[i].wpm;
+        if(maxWPM<10)maxWPM=10;
+
+        chartHtml='<div class="chart-box"><div class="chart-title">📈 速度变化（最近10次）</div><div class="chart-bars">';
+        for(var i=0;i<recent.length;i++){
+            var h=Math.max(4,recent[i].wpm/maxWPM*70);
+            chartHtml+='<div class="chart-bar" style="height:'+h+'px"><div class="chart-bar-val">'+recent[i].wpm+'</div><div class="chart-bar-label">'+(i+1)+'</div></div>';
+        }
+        chartHtml+='</div></div>';
+
+        // 平均值
+        var totalWPM=0,totalAcc=0;
+        for(var i=0;i<history.length;i++){totalWPM+=history[i].wpm;totalAcc+=history[i].acc}
+        var avgWPM=Math.round(totalWPM/history.length);
+        var avgAcc=Math.round(totalAcc/history.length);
+        var bestWPM=0,bestScore=0;
+        for(var i=0;i<history.length;i++){
+            if(history[i].wpm>bestWPM)bestWPM=history[i].wpm;
+            if(history[i].score>bestScore)bestScore=history[i].score;
+        }
+
+        chartHtml+='<div class="stats-grid" style="margin-top:10px">';
+        chartHtml+='<div class="stat-box"><div class="stat-box-v">'+history.length+'</div><div class="stat-box-l">总场次</div></div>';
+        chartHtml+='<div class="stat-box"><div class="stat-box-v">'+avgWPM+'</div><div class="stat-box-l">平均WPM</div></div>';
+        chartHtml+='<div class="stat-box"><div class="stat-box-v">'+avgAcc+'%</div><div class="stat-box-l">平均准确率</div></div>';
+        chartHtml+='<div class="stat-box"><div class="stat-box-v">'+bestWPM+'</div><div class="stat-box-l">最快WPM</div></div>';
+        chartHtml+='<div class="stat-box"><div class="stat-box-v">'+bestScore+'</div><div class="stat-box-l">最高分</div></div>';
+        chartHtml+='<div class="stat-box"><div class="stat-box-v">'+WORDS[chosenLevel].name+'</div><div class="stat-box-l">当前难度</div></div>';
+        chartHtml+='</div>';
+
+        // 列表（最近10次）
+        listHtml='<div class="history-section"><div class="history-title">📋 最近记录</div>';
+        var showList=history.slice(-10).reverse();
+        for(var i=0;i<showList.length;i++){
+            var r=showList[i];
+            var trend='';
+            if(i<showList.length-1){
+                var next=showList[i+1];
+                var diff=r.wpm-next.wpm;
+                if(diff>0)trend='<span class="trend-up">↑'+diff+'</span>';
+                else if(diff<0)trend='<span class="trend-down">↓'+Math.abs(diff)+'</span>';
+                else trend='<span class="trend-same">→</span>';
+            }
+            listHtml+='<div class="history-row"><span class="history-date">'+r.date+' '+r.time+'</span><span class="history-wpm">'+r.wpm+' WPM '+trend+'</span><span class="history-acc">'+r.acc+'%</span></div>';
+        }
+        listHtml+='</div>';
+    }
+
+    document.getElementById('historyChart').innerHTML=chartHtml;
+    document.getElementById('historyList').innerHTML=listHtml;
+    document.getElementById('historyScreen').style.display='flex';
+}
+function closeHistory(){document.getElementById('historyScreen').style.display='none'}
+
+// ====== 主循环 ======
+function loop(){
+    drawBg();
+    if(state==='playing')updateEnemy();
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

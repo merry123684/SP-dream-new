@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>魔法学院24点</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(to bottom, #4b0082, #6a5acd);
+    color: #fff;
+    text-align: center;
+    padding: 30px 50px 50px;
+    min-height: 100vh;
+    margin: 0;
+    position: relative;
+  }
+  h1 {
+    font-size: 48px;
+    color: #ffdd00;
+    text-shadow: 2px 2px #000;
+    margin: 0 0 10px;
+  }
+  #top-bar {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 20px;
+    font-size: 24px;
+  }
+  #score, #timer {
+    background: rgba(0,0,0,0.3);
+    padding: 8px 20px;
+    border-radius: 12px;
+    backdrop-filter: blur(4px);
+  }
+  #score span { color: #ffdd00; font-weight: bold; }
+  #timer.warning { color: #ff6666; animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse {
+    from { opacity: 1; }
+    to { opacity: 0.5; }
+  }
+  #cards {
+    display: flex;
+    justify-content: center;
+    margin: 25px 0;
+    gap: 15px;
+  }
+  .card {
+    width: 80px;
+    height: 120px;
+    background: #fff;
+    color: #000;
+    font-size: 36px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 2px 2px 10px #000;
+    transition: transform 0.3s;
+  }
+  .card:hover {
+    transform: scale(1.1) rotate(5deg);
+  }
+  input, select, button {
+    font-size: 18px;
+    padding: 5px 10px;
+    margin: 10px;
+    border-radius: 6px;
+    border: none;
+  }
+  button {
+    cursor: pointer;
+    background: #ffdd00;
+    color: #333;
+    font-weight: bold;
+    padding: 6px 16px;
+    transition: background 0.2s;
+  }
+  button:hover { background: #ffe044; }
+  #result, #hint {
+    font-size: 22px;
+    margin: 10px 0;
+    min-height: 32px;
+  }
+  #hint-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+  #copy-hint {
+    display: none;
+    font-size: 16px;
+    padding: 4px 12px;
+    background: #6a5acd;
+    color: #fff;
+    border: 1px solid #ffdd00;
+    border-radius: 6px;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  #copy-hint:hover {
+    background: #7b68ee;
+  }
+  #treasure {
+    font-size: 60px;
+    margin-top: 10px;
+  }
+  #game-over-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.75);
+    z-index: 999;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  #game-over-overlay.show {
+    display: flex;
+  }
+  #game-over-overlay h2 {
+    font-size: 52px;
+    color: #ffdd00;
+    margin-bottom: 10px;
+  }
+  #game-over-overlay p {
+    font-size: 28px;
+    margin: 10px 0;
+  }
+  #game-over-overlay button {
+    font-size: 22px;
+    padding: 10px 30px;
+    margin-top: 20px;
+    background: #ffdd00;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h1>🧙 魔法学院24点</h1>
+
+<div id="top-bar">
+  <div id="score">🏆 得分: <span id="score-value">0</span></div>
+  <div id="timer">⏱ <span id="timer-value">3:00</span></div>
+</div>
+
+<div id="cards"></div>
+
+<div>
+  <input type="text" id="expression" placeholder="输入公式，例如 (3+8)*1">
+  <button onclick="checkAnswer()">释放魔法</button>
+  <button onclick="showHint()">魔法提示 💡</button>
+  <button onclick="resetGame()">重新开始 🔄</button>
+  <button onclick="newCards()">换一题 🔀</button>
+</div>
+
+<div id="result"></div>
+<div id="hint-wrap">
+  <div id="hint"><span id="hint-text"></span></div>
+  <button id="copy-hint" onclick="copyHint()">📋 复制</button>
+</div>
+<div id="treasure">✨</div>
+
+<!-- 游戏结束遮罩 -->
+<div id="game-over-overlay">
+  <h2>⏰ 时间到！</h2>
+  <p>最终得分: <span id="final-score" style="color:#ffdd00;font-weight:bold;">0</span></p>
+  <button onclick="resetGame()">再来一局 🔄</button>
+</div>
+
+<script>
+let cards = [];
+let solutions = [];
+let hintIndex = 0;
+let score = 0;
+
+// ---- 计时器 ----
+const TOTAL_SECONDS = 180; // 3 分钟
+let remainingSeconds = TOTAL_SECONDS;
+let timerInterval = null;
+
+function startTimer() {
+  stopTimer();
+  remainingSeconds = TOTAL_SECONDS;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    remainingSeconds--;
+    updateTimerDisplay();
+    if (remainingSeconds <= 0) {
+      stopTimer();
+      gameOver();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-value');
+  const m = Math.floor(remainingSeconds / 60);
+  const s = remainingSeconds % 60;
+  el.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+  // 最后 30 秒变红闪烁
+  document.getElementById('timer').className = remainingSeconds <= 30 ? 'warning' : '';
+}
+
+let spclawGameId = 0;
+let spclawUserId = 0;
+
+function gameOver() {
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('game-over-overlay').classList.add('show');
+  document.getElementById('expression').disabled = true;
+  document.querySelector('button[onclick="checkAnswer()"]').disabled = true;
+  document.querySelector('button[onclick="showHint()"]').disabled = true;
+  // 向 SPCLAW 平台提交成绩
+  if (spclawGameId && spclawUserId) {
+    window.parent.postMessage({
+      type: 'spclaw_score',
+      gameId: spclawGameId,
+      score: score
+    }, '*');
+  }
+}
+
+// ---- 计分 ----
+function addScore(pts) {
+  score += pts;
+  document.getElementById('score-value').textContent = score;
+}
+
+// ---- 生成牌 ----
+function generateCards() {
+  cards = [];
+  for (let i = 0; i < 4; i++) {
+    cards.push(Math.floor(Math.random() * 9) + 1);
+  }
+  document.getElementById('cards').innerHTML = '';
+  cards.forEach(num => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.textContent = num;
+    document.getElementById('cards').appendChild(card);
+  });
+  generateSolutions();
+  document.getElementById('expression').value = '';
+  document.getElementById('result').textContent = '';
+  document.getElementById('hint-text').textContent = '';
+  document.getElementById('copy-hint').style.display = 'none';
+  document.getElementById('treasure').textContent = '✨';
+}
+
+// ---- 生成解法 ----
+function generateSolutions() {
+  solutions = [];
+  function permute(arr) {
+    if (arr.length === 0) return [[]];
+    let result = [];
+    for (let i = 0; i < arr.length; i++) {
+      let rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+      let perms = permute(rest);
+      perms.forEach(p => result.push([arr[i], ...p]));
+    }
+    return result;
+  }
+
+  let ops = ['+', '-', '*', '/'];
+  let cardPerms = permute(cards);
+
+  cardPerms.forEach(p => {
+    for (let a of ops) {
+      for (let b of ops) {
+        for (let c of ops) {
+          let expList = [
+            `(${p[0]}${a}${p[1]})${b}${p[2]}${c}${p[3]}`,
+            `${p[0]}${a}(${p[1]}${b}${p[2]})${c}${p[3]}`,
+            `${p[0]}${a}${p[1]}${b}(${p[2]}${c}${p[3]})`,
+            `(${p[0]}${a}${p[1]})${b}(${p[2]}${c}${p[3]})`
+          ];
+          expList.forEach(exp => {
+            try {
+              if (Math.abs(eval(exp) - 24) < 0.0001) {
+                if (!solutions.includes(exp)) solutions.push(exp);
+              }
+            } catch (e) {}
+          });
+        }
+      }
+    }
+  });
+}
+
+// ---- 检查答案 ----
+function checkAnswer() {
+  let expr = document.getElementById('expression').value.trim();
+  if (expr === '') {
+    alert('请输入魔法公式！');
+    return;
+  }
+  // 把用户输入的 × ÷ 转成 JS 能识别的 * /
+  expr = expr.replace(/×/g, '*').replace(/÷/g, '/');
+  try {
+    let val = eval(expr);
+    if (Math.abs(val - 24) < 0.0001) {
+      document.getElementById('result').textContent = '魔法释放成功！💫  +10分';
+      document.getElementById('treasure').textContent = ['💰', '💎', '🏆', '🪄'][Math.floor(Math.random() * 4)];
+      addScore(10);
+      // 延迟一下再切题，让成功提示能看到
+      setTimeout(generateCards, 1500);
+    } else {
+      document.getElementById('result').textContent = `魔法失败，结果是 ${val}，不是24 ❌`;
+    }
+  } catch (e) {
+    document.getElementById('result').textContent = '公式错误，请检查 ❌';
+  }
+}
+
+// ---- 提示 ----
+function showHint() {
+  if (solutions.length === 0) {
+    document.getElementById('hint').textContent = '暂无解法，点换一题试试';
+    return;
+  }
+  const hintText = solutions[hintIndex % solutions.length].replace(/\*/g,'×').replace(/\//g,'÷');
+  document.getElementById('hint-text').textContent = `提示: ${hintText}`;
+  document.getElementById('copy-hint').style.display = 'inline-block';
+  hintIndex++;
+}
+
+// ---- 复制提示 ----
+function copyHint() {
+  const text = document.getElementById('hint-text').textContent.replace('提示: ', '');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-hint');
+    btn.textContent = '✅ 已复制';
+    setTimeout(() => { btn.textContent = '📋 复制'; }, 1500);
+  }).catch(() => {
+    alert('复制失败，请手动复制');
+  });
+}
+
+// ---- 换一题（不影响分数/时间）----
+function newCards() {
+  generateCards();
+  document.getElementById('copy-hint').style.display = 'none';
+}
+
+// ---- 重新开始 ----
+function resetGame() {
+  stopTimer();
+  score = 0;
+  document.getElementById('score-value').textContent = '0';
+  document.getElementById('game-over-overlay').classList.remove('show');
+  document.getElementById('expression').disabled = false;
+  document.querySelector('button[onclick="checkAnswer()"]').disabled = false;
+  document.querySelector('button[onclick="showHint()"]').disabled = false;
+  generateCards();
+  startTimer();
+}
+
+// ---- 接收 SPCLAW 平台用户/游戏信息 ----
+window.addEventListener('message', function(e) {
+  if (!e.data || e.data.type !== 'spclaw_user') return;
+  spclawGameId = e.data.gameId || 0;
+  spclawUserId = e.data.userId || 0;
+});
+
+// ---- 键盘 Enter 提交 ----
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('expression').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') checkAnswer();
+  });
+});
+
+// 初始化
+generateCards();
+startTimer();
+</script>
+</body>
+</html>

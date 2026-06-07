@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SPCLAW•霓虹躲避</title>
+<style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body {
+            background-color: #050505;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            touch-action: none;
+        }
+        canvas { display: block; }
+        #ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: flex; flex-direction: column;
+            padding: 16px;
+        }
+        .hud {
+            display: flex; justify-content: space-between;
+            font-size: 18px; font-weight: bold;
+            text-shadow: 0 0 10px rgba(0,255,255,0.8);
+        }
+        .hud-center {
+            text-align: center; font-size: 22px;
+            text-shadow: 0 0 10px rgba(255,215,0,0.8);
+        }
+        .hud .combo { color: #ffd700; font-size: 22px; }
+        .hud .star-count { color: #ffd700; font-size: 16px; }
+
+        #start-screen, #game-over-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            pointer-events: auto;
+            backdrop-filter: blur(5px); z-index: 10;
+        }
+        h1 {
+            font-size: 40px; margin-bottom: 10px;
+            background: linear-gradient(45deg, #00f2ff, #00ff88);
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(0,255,255,0.5); text-align: center;
+        }
+        p { color: #aaa; margin-bottom: 30px; text-align: center; line-height: 1.5; }
+        button {
+            padding: 15px 40px; font-size: 20px;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            border: none; border-radius: 50px; color: white; cursor: pointer;
+            box-shadow: 0 0 20px rgba(0,114,255,0.6);
+            transition: transform 0.1s, box-shadow 0.1s; outline: none;
+        }
+        button:active { transform: scale(0.95); box-shadow: 0 0 10px rgba(0,114,255,0.8); }
+        .hidden { display: none !important; }
+        #status-msg {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px; font-weight: bold; color: #fff;
+            text-shadow: 0 0 10px #ff0055;
+            opacity: 0; transition: opacity 0.3s;
+            pointer-events: none; z-index: 5;
+        }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui-layer">
+<div class="hud">
+<div>
+<span id="score-display">得分：0</span>
+<span id="combo-display" class="combo" style="margin-left:12px"></span>
+</div>
+<div>
+<span id="highscore-display">最高：0</span>
+</div>
+</div>
+<div class="hud-center"><span id="star-display" class="star-count"></span></div>
+</div>
+
+<div id="status-msg">护盾激活!</div>
+
+<div id="start-screen">
+<h1>霓虹躲避 • SPCLAW</h1>
+<p>鼠标/手指控制小球移动<br>
+⭐ 收集金色星星获得高分<br>
+🔥 连续躲避方块积累连击倍率<br>
+🛡️ 拾取道具存活更久!</p>
+<button id="start-btn">开始游戏</button>
+</div>
+
+<div id="game-over-screen" class="hidden">
+<h1>游戏结束</h1>
+<p>最终得分：<span id="final-score" style="color:white; font-weight:bold;">0</span></p>
+<p id="final-stars" style="font-size:16px; color:#ffd700;"></p>
+<button id="restart-btn">再玩一次</button>
+</div>
+
+<script>
+/**
+ * 霓虹躲避 · 星星 + 连击 + 障碍物变种版
+ * SPCLAW 平台已接入
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// ── 平台用户信息 ──
+var _platformUser = null;
+window.addEventListener('message', function(e) {
+    if (e.data && e.data.type === 'spclaw_user') {
+        _platformUser = e.data;
+        console.log('平台用户接入:', _platformUser.username, '游戏ID:', _platformUser.gameId);
+    }
+});
+
+// ── 游戏状态 ──
+let gameState = 'start';
+let score = 0;
+let highScore = parseInt(localStorage.getItem('neonDodgeHighScore') || '0', 10);
+let frameCount = 0;
+let difficultyMultiplier = 1;
+
+// ⭐ 星星系统
+let stars = [];
+let starsCollected = 0;
+
+// 🔥 连击系统
+let combo = 0;
+let comboMultiplier = 1;
+
+let audioCtx = null;
+let player;
+let obstacles = [];
+let particles = [];
+let powerups = [];
+let texts = [];
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ── 输入 ──
+const mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+function updateInput(x, y) { mouse.x = x; mouse.y = y; }
+window.addEventListener('mousemove', e => updateInput(e.clientX, e.clientY));
+window.addEventListener('touchmove', e => { e.preventDefault(); updateInput(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+window.addEventListener('touchstart', e => { updateInput(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+
+// ── 音效 ──
+function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function playSound(type) {
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    var now = audioCtx.currentTime;
+    if (type === 'score') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'powerup') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.linearRampToValueAtTime(600, now + 0.1);
+        osc.frequency.linearRampToValueAtTime(800, now + 0.2);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'star') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1000, now);
+        osc.frequency.linearRampToValueAtTime(1500, now + 0.05);
+        osc.frequency.linearRampToValueAtTime(2000, now + 0.1);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'combo') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.linearRampToValueAtTime(1200, now + 0.15);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+    }
+}
+
+// ── 玩家类 ──
+class Player {
+    constructor() {
+        this.x = canvas.width / 2;
+        this.y = canvas.height / 2;
+        this.radius = 15;
+        this.color = '#00f2ff';
+        this.trail = [];
+        this.shield = false;
+        this.slowMo = false;
+        this.slowMoTimer = 0;
+    }
+    update() {
+        var dx = mouse.x - this.x;
+        var dy = mouse.y - this.y;
+        this.x += dx * 0.15;
+        this.y += dy * 0.15;
+        this.trail.push({ x: this.x, y: this.y, alpha: 1 });
+        if (this.trail.length > 20) this.trail.shift();
+        this.trail.forEach(function(t){ t.alpha -= 0.05; });
+        if (this.slowMo) {
+            this.slowMoTimer--;
+            if (this.slowMoTimer <= 0) { this.slowMo = false; showStatus('慢动作结束'); }
+        }
+    }
+    draw() {
+        this.trail.forEach(function(t){
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, 12, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,242,255,' + (t.alpha * 0.5) + ')';
+            ctx.fill();
+        });
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.shield ? '#ffffff' : this.color;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = this.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        if (this.shield) {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius + 10, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(0,255,136,' + (0.5 + Math.sin(frameCount * 0.2) * 0.2) + ')';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+    }
+}
+
+// ── ⭐ 星星类 ──
+class Star {
+    constructor() {
+        this.x = Math.random() * (canvas.width - 40) + 20;
+        this.y = Math.random() * (canvas.height - 40) + 20;
+        this.radius = 14;
+        this.lifetime = 360; // ~6秒
+        this.age = 0;
+        this.value = 100;
+        this.glowPhase = Math.random() * Math.PI * 2;
+    }
+    update() { this.age++; }
+    draw() {
+        var alpha = Math.min(1, Math.min(this.age / 20, (this.lifetime - this.age) / 30));
+        if (alpha <= 0) return;
+        var glow = 0.5 + 0.3 * Math.sin(this.glowPhase + this.age * 0.06);
+        // 外发光
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius + 8 * glow, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,215,0,' + (0.15 * alpha) + ')';
+        ctx.fill();
+        // 本体
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,215,0,' + alpha + ')';
+        ctx.shadowBlur = 25;
+        ctx.shadowColor = '#ffd700';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        // 星号
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 18px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⭐', this.x, this.y + 1);
+    }
+    isExpired() { return this.age >= this.lifetime; }
+}
+
+// ── 🔥 连击更新 ──
+function updateComboUI() {
+    var el = document.getElementById('combo-display');
+    if (combo >= 3) {
+        var mult = comboMultiplier.toFixed(1);
+        var pulse = combo >= 10 ? Math.sin(frameCount * 0.1) * 0.3 + 0.7 : 0;
+        var size = combo >= 10 ? 26 + Math.floor(pulse * 4) : 22;
+        el.style.fontSize = size + 'px';
+        el.innerHTML = '🔥 x' + mult;
+    } else {
+        el.innerHTML = '';
+    }
+    document.getElementById('star-display').innerHTML = starsCollected > 0 ? '⭐ x' + starsCollected : '';
+}
+
+// ── 障碍物变种类 ──
+class Obstacle {
+    constructor() {
+        var variant = Math.random();
+        if (variant < 0.25 && difficultyMultiplier > 1.2) {
+            this.type = 'zigzag';
+        } else if (variant < 0.4 && difficultyMultiplier > 1.5) {
+            this.type = 'diagonal';
+        } else if (variant < 0.55) {
+            this.type = 'fast';
+        } else if (variant < 0.7) {
+            this.type = 'big';
+        } else {
+            this.type = 'normal';
+        }
+
+        if (this.type === 'fast') {
+            this.size = Math.random() * 12 + 10;
+            this.speed = (Math.random() * 4 + 5) * difficultyMultiplier;
+        } else if (this.type === 'big') {
+            this.size = Math.random() * 30 + 50;
+            this.speed = (Math.random() * 1 + 1.5) * difficultyMultiplier;
+        } else {
+            this.size = Math.random() * 25 + 18;
+            this.speed = (Math.random() * 3 + 2) * difficultyMultiplier;
+        }
+        this.x = Math.random() * (canvas.width - this.size);
+        this.y = -this.size;
+        this.color = 'hsl(' + (Math.random() * 60 + 320) + ',100%,50%)';
+        this.rotation = 0;
+        this.rotSpeed = (Math.random() - 0.5) * 0.2;
+
+        if (this.type === 'zigzag') {
+            this.startX = this.x;
+            this.amplitude = Math.random() * 80 + 40;
+            this.frequency = Math.random() * 0.03 + 0.01;
+        }
+        if (this.type === 'diagonal') {
+            this.vx = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 2 + 1.5);
+        }
+    }
+    update() {
+        if (this.type === 'zigzag') {
+            this.x = this.startX + Math.sin(this.y * this.frequency) * this.amplitude;
+            this.y += this.speed;
+        } else if (this.type === 'diagonal') {
+            this.x += this.vx;
+            this.y += this.speed;
+        } else {
+            this.y += this.speed;
+        }
+        this.rotation += this.rotSpeed;
+    }
+    draw() {
+        ctx.save();
+        ctx.translate(this.x + this.size/2, this.y + this.size/2);
+        ctx.rotate(this.rotation);
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+
+        if (this.type === 'fast') {
+            // 小菱形
+            ctx.beginPath();
+            ctx.moveTo(0, -this.size/2);
+            ctx.lineTo(this.size/2, 0);
+            ctx.lineTo(0, this.size/2);
+            ctx.lineTo(-this.size/2, 0);
+            ctx.closePath();
+            ctx.fill();
+        } else if (this.type === 'big') {
+            // 大圆角方块
+            var r = 6;
+            ctx.beginPath();
+            ctx.moveTo(-this.size/2 + r, -this.size/2);
+            ctx.lineTo(this.size/2 - r, -this.size/2);
+            ctx.quadraticCurveTo(this.size/2, -this.size/2, this.size/2, -this.size/2 + r);
+            ctx.lineTo(this.size/2, this.size/2 - r);
+            ctx.quadraticCurveTo(this.size/2, this.size/2, this.size/2 - r, this.size/2);
+            ctx.lineTo(-this.size/2 + r, this.size/2);
+            ctx.quadraticCurveTo(-this.size/2, this.size/2, -this.size/2, this.size/2 - r);
+            ctx.lineTo(-this.size/2, -this.size/2 + r);
+            ctx.quadraticCurveTo(-this.size/2, -this.size/2, -this.size/2 + r, -this.size/2);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+        }
+        ctx.restore();
+    }
+}
+
+class PowerUp {
+    constructor() {
+        this.size = 20;
+        this.x = Math.random() * (canvas.width - this.size);
+        this.y = -this.size;
+        this.speed = 3;
+        this.type = Math.random();
+        this.color = '#00ff88';
+        this.symbol = '🛡️';
+        if (this.type > 0.6 && this.type <= 0.9) { this.color = '#ffcc00'; this.symbol = '⏳'; }
+        else if (this.type > 0.9) { this.color = '#ff0055'; this.symbol = '💣'; }
+    }
+    update() { this.y += this.speed; }
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x + this.size/2, this.y + this.size/2, this.size/2, 0, Math.PI*2);
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = this.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'black';
+        ctx.font = '16px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.symbol, this.x + this.size/2, this.y + this.size/2);
+    }
+}
+
+class Particle {
+    constructor(x, y, color) {
+        this.x = x; this.y = y;
+        this.vx = (Math.random() - 0.5) * 10;
+        this.vy = (Math.random() - 0.5) * 10;
+        this.life = 1; this.color = color;
+        this.size = Math.random() * 4 + 2;
+    }
+    update() { this.x += this.vx; this.y += this.vy; this.life -= 0.02; this.vy += 0.2; }
+    draw() {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+        ctx.globalAlpha = 1;
+    }
+}
+
+class FloatingText {
+    constructor(x, y, text, color) {
+        this.x = x; this.y = y; this.text = text;
+        this.color = color; this.life = 1; this.vy = -2;
+    }
+    update() { this.y += this.vy; this.life -= 0.02; }
+    draw() {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.font = 'bold 22px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.text, this.x, this.y);
+        ctx.globalAlpha = 1;
+    }
+}
+
+// ── 游戏逻辑 ──
+function initGame() {
+    initAudio();
+    player = new Player();
+    obstacles = []; particles = []; powerups = []; texts = []; stars = [];
+    score = 0; combo = 0; comboMultiplier = 1;
+    starsCollected = 0;
+    difficultyMultiplier = 1;
+    frameCount = 0;
+    updateUI();
+    gameState = 'playing';
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('game-over-screen').classList.add('hidden');
+    loop();
+}
+
+function createExplosion(x, y, color, count) {
+    count = count || 15;
+    for (var i = 0; i < count; i++) {
+        particles.push(new Particle(x, y, color));
+    }
+}
+
+function showStatus(msg) {
+    var el = document.getElementById('status-msg');
+    el.innerText = msg;
+    el.style.opacity = 1;
+    setTimeout(function(){ el.style.opacity = 0; }, 1000);
+}
+
+function updateComboMultiplier() {
+    if (combo >= 50) comboMultiplier = 5;
+    else if (combo >= 30) comboMultiplier = 4;
+    else if (combo >= 20) comboMultiplier = 3;
+    else if (combo >= 10) comboMultiplier = 2;
+    else if (combo >= 5) comboMultiplier = 1.5;
+    else comboMultiplier = 1;
+}
+
+function updateUI() {
+    document.getElementById('score-display').innerText = '得分：' + score;
+    document.getElementById('highscore-display').innerText = '最高：' + highScore;
+    updateComboUI();
+}
+
+function gameOver() {
+    gameState = 'gameover';
+    playSound('hit');
+    createExplosion(player.x, player.y, '#fff', 50);
+
+    if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('neonDodgeHighScore', String(highScore));
+    }
+
+    document.getElementById('final-score').innerText = String(score);
+    document.getElementById('final-stars').innerText = '⭐ 收集 ' + starsCollected + ' 颗星星  🔥 最高连击 x' + comboMultiplier.toFixed(1);
+    document.getElementById('game-over-screen').classList.remove('hidden');
+
+    // 平台成绩上传
+    if (_platformUser && _platformUser.gameId && _platformUser.userId > 0) {
+        fetch(window.location.origin + '/api/score', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ userId: _platformUser.userId, itemId: _platformUser.gameId, score: score })
+        }).catch(function(err) { console.log('平台成绩上传失败:', err); });
+    }
+}
+
+function loop() {
+    if (gameState !== 'playing' && particles.length === 0) return;
+
+    ctx.fillStyle = 'rgba(5,5,5,0.3)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    frameCount++;
+
+    // 难度
+    if (frameCount % 600 === 0) {
+        difficultyMultiplier += 0.1;
+        showStatus('速度提升!');
+    }
+
+    // ── ⭐ 生成星星 ──
+    if (frameCount % 240 === 0 && stars.length < 3) {
+        stars.push(new Star());
+    }
+
+    // 生成障碍物
+    var spawnRate = player.slowMo ? 120 : 55;
+    if (frameCount % spawnRate === 0) {
+        obstacles.push(new Obstacle());
+    }
+
+    // 生成道具
+    if (frameCount % 500 === 0) {
+        powerups.push(new PowerUp());
+    }
+
+    // 更新玩家
+    if (gameState === 'playing') player.update();
+    player.draw();
+
+    // ── 更新 / 碰撞 星星 ──
+    for (var si = stars.length - 1; si >= 0; si--) {
+        var s = stars[si];
+        s.update();
+        s.draw();
+        if (gameState === 'playing') {
+            var sdx = player.x - s.x;
+            var sdy = player.y - s.y;
+            if (Math.sqrt(sdx*sdx + sdy*sdy) < player.radius + s.radius) {
+                starsCollected++;
+                combo++;
+                updateComboMultiplier();
+                var bonus = Math.floor(s.value * comboMultiplier);
+                score += bonus;
+                playSound('star');
+                createExplosion(s.x, s.y, '#ffd700', 12);
+                texts.push(new FloatingText(s.x, s.y - 20, '+' + bonus, '#ffd700'));
+                if (comboMultiplier >= 1.5) {
+                    texts.push(new FloatingText(s.x, s.y - 45, '🔥 x' + comboMultiplier.toFixed(1), '#ff8800'));
+                }
+                updateUI();
+                stars.splice(si, 1);
+            }
+        }
+        if (s.isExpired()) stars.splice(si, 1);
+    }
+
+    // 更新障碍物
+    for (var i = obstacles.length - 1; i >= 0; i--) {
+        var obs = obstacles[i];
+        obs.update();
+        obs.draw();
+
+        if (gameState === 'playing') {
+            var dx = Math.abs(player.x - (obs.x + obs.size/2));
+            var dy = Math.abs(player.y - (obs.y + obs.size/2));
+            var dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist < player.radius + obs.size/2) {
+                if (player.shield) {
+                    player.shield = false;
+                    showStatus('护盾破碎!');
+                    createExplosion(obs.x, obs.y, '#00ff88', 10);
+                    obstacles.splice(i, 1);
+                    playSound('powerup');
+                    combo = 0; comboMultiplier = 1;
+                    updateUI();
+                    continue;
+                } else {
+                    gameOver();
+                }
+            }
+        }
+
+        // 障碍物通过屏幕底部 → combo++
+        if (obs.y > canvas.height) {
+            if (gameState === 'playing') {
+                combo++;
+                updateComboMultiplier();
+                updateUI();
+                if (combo === 5 || combo === 10 || combo === 20 || combo === 30 || combo === 50) {
+                    playSound('combo');
+                    texts.push(new FloatingText(canvas.width/2, canvas.height/2 - 30, '🔥 COMBO x' + comboMultiplier.toFixed(1), '#ffd700'));
+                    showStatus('🔥 连击 x' + comboMultiplier.toFixed(1));
+                }
+            }
+            obstacles.splice(i, 1);
+        }
+    }
+
+    // 更新道具
+    for (var pi = powerups.length - 1; pi >= 0; pi--) {
+        var p = powerups[pi];
+        p.update();
+        p.draw();
+
+        if (gameState === 'playing') {
+            var pdx = player.x - (p.x + p.size/2);
+            var pdy = player.y - (p.y + p.size/2);
+            if (Math.sqrt(pdx*pdx + pdy*pdy) < player.radius + p.size/2) {
+                playSound('powerup');
+                createExplosion(p.x, p.y, p.color, 20);
+                texts.push(new FloatingText(player.x, player.y - 20, '+500', '#ffff00'));
+                score += 500;
+                if (p.symbol === '🛡️') { player.shield = true; showStatus('护盾激活!'); }
+                else if (p.symbol === '⏳') { player.slowMo = true; player.slowMoTimer = 600; showStatus('慢动作!'); }
+                else if (p.symbol === '💣') {
+                    obstacles.forEach(function(o){ createExplosion(o.x, o.y, o.color, 5); });
+                    obstacles = [];
+                    showStatus('全屏清除!');
+                }
+                updateUI();
+                powerups.splice(pi, 1);
+            }
+        }
+        if (p.y > canvas.height) powerups.splice(pi, 1);
+    }
+
+    // 更新粒子
+    for (var pp = particles.length - 1; pp >= 0; pp--) {
+        var pt = particles[pp];
+        pt.update(); pt.draw();
+        if (pt.life <= 0) particles.splice(pp, 1);
+    }
+
+    // 更新文字
+    for (var ti = texts.length - 1; ti >= 0; ti--) {
+        var t = texts[ti];
+        t.update(); t.draw();
+        if (t.life <= 0) texts.splice(ti, 1);
+    }
+
+    // 基础得分
+    if (gameState === 'playing' && frameCount % 10 === 0) {
+        score++;
+        document.getElementById('score-display').innerText = '得分：' + score;
+    }
+
+    requestAnimationFrame(loop);
+}
+
+document.getElementById('start-btn').addEventListener('click', initGame);
+document.getElementById('restart-btn').addEventListener('click', initGame);
+document.getElementById('highscore-display').innerText = '最高：' + highScore;
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+mengchong酷跑
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>萌宠酷跑</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{overflow:hidden;background:#74b9ff;font-family:'Microsoft YaHei',sans-serif}
+canvas{display:block}
+.ui{position:fixed;top:0;left:0;right:0;padding:8px 15px;display:flex;justify-content:space-between;align-items:center;z-index:10;pointer-events:none}
+.hud{background:rgba(255,255,255,.85);border:2px solid #ffcc80;border-radius:12px;padding:4px 14px;pointer-events:auto}
+.hud-l{font-size:9px;color:#8d6e63;font-weight:600}.hud-v{font-size:18px;font-weight:900;color:#e65100}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+.card{background:linear-gradient(145deg,#fff8e1,#fff);border:4px solid #ffb300;border-radius:24px;padding:28px;text-align:center;max-width:380px;width:90%;color:#3e2723}
+.card h1{font-size:28px;font-weight:900;color:#e65100;margin-bottom:8px}
+.card h2{font-size:22px;font-weight:800;color:#e65100;margin-bottom:12px}
+.card p{font-size:12px;color:#8d6e63;line-height:1.6;margin-bottom:12px}
+.score-big{font-size:48px;font-weight:900;color:#ff6b6b;margin:8px 0}
+.stats{display:flex;justify-content:center;gap:18px;margin:10px 0 16px}
+.stat{text-align:center}.stat-v{font-size:18px;font-weight:800;color:#e65100}.stat-l{font-size:9px;color:#8d6e63}
+.btn{border:none;cursor:pointer;border-radius:50px;font-weight:800;transition:all .15s;position:relative;overflow:hidden}
+.btn-big{padding:14px 50px;font-size:18px;letter-spacing:3px;background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:white;box-shadow:0 5px 0 #c0392b}
+.btn-sm{padding:10px 30px;font-size:14px;background:linear-gradient(135deg,#ff9800,#f57c00);color:white;box-shadow:0 3px 0 #e65100}
+.btn-ghost{padding:8px 20px;font-size:12px;background:#fff3e0;color:#e65100;border:2px solid #ffcc80}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(2px);box-shadow:none}
+.btn-row{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.touch-area{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:16px;z-index:20;pointer-events:none}
+.touch-btn{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;pointer-events:auto;border:3px solid rgba(255,255,255,.5);backdrop-filter:blur(4px)}
+.touch-btn:active{transform:scale(.85)}
+.t-jump{background:rgba(255,107,107,.65)}.t-slide{background:rgba(72,219,251,.65)}
+@media(min-width:768px){.touch-area{display:none}}
+.rules{background:#fff3e0;border:2px solid #ffe0b2;border-radius:14px;padding:12px 16px;margin-bottom:14px;text-align:left}
+.rules div{font-size:12px;color:#4e342e;margin-bottom:4px;display:flex;gap:6px;align-items:flex-start}
+.rules b{color:#e65100}
+.pet-row{display:flex;justify-content:center;gap:6px;margin-bottom:12px}
+.pet-opt{font-size:32px;padding:6px;border:3px solid transparent;border-radius:12px;cursor:pointer}
+.pet-opt.picked{border-color:#ff9800;background:#ffe0b2}
+.combo-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:32px;font-weight:900;pointer-events:none;z-index:50;opacity:0}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- HUD -->
+<div class="ui" id="hud" style="display:none">
+<div class="hud"><div class="hud-l">分数</div><div class="hud-v" id="hScore">0</div></div>
+<div class="hud"><div class="hud-l">距离</div><div class="hud-v" id="hDist">0m</div></div>
+<div class="hud" style="cursor:pointer;pointer-events:auto" onclick="pauseGame()">⏸️</div>
+</div>
+
+<!-- 开始 -->
+<div class="overlay" id="startScreen">
+<div class="card">
+<h1>🏃 萌宠酷跑 💨</h1>
+<div class="rules">
+<div style="text-align:center;font-weight:700;color:#e65100;margin-bottom:6px">📖 玩法说明</div>
+<div><span>⬆️</span><span><b>空格/↑/W</b> 跳跃（可二段跳）</span></div>
+<div><span>⬇️</span><span><b>↓/S</b> 滑铲（躲飞行障碍）</span></div>
+<div><span>⭐</span><span>收集 <b>星星糖果钻石</b> 得分翻倍</span></div>
+<div><span>🌈</span><span>吃 <b>彩虹糖</b> 无敌冲刺！</span></div>
+<div><span>🧲</span><span>吃 <b>磁铁</b> 自动吸收收集物！</span></div>
+<div><span>🚀</span><span>吃 <b>火箭</b> 飞天加速！</span></div>
+<div><span>🔥</span><span>速度越来越快，能跑多远？</span></div>
+</div>
+<div style="font-size:13px;font-weight:700;color:#e65100;margin-bottom:6px">选择你的萌宠</div>
+<div class="pet-row" id="petRow"></div>
+<button class="btn btn-big" onclick="startGame()">开 始 跑 酷</button>
+</div></div>
+
+<!-- 暂停 -->
+<div class="overlay" id="pauseScreen" style="display:none">
+<div class="card">
+<h2>⏸️ 暂停</h2>
+<div class="btn-row" style="flex-direction:column;gap:10px">
+<button class="btn btn-sm" onclick="resumeGame()">▶️ 继续</button>
+<button class="btn btn-ghost" onclick="quitGame()">🏠 返回</button>
+</div>
+</div></div>
+
+<!-- 结束 -->
+<div class="overlay" id="endScreen" style="display:none">
+<div class="card">
+<h1>😵 Game Over</h1>
+<div class="score-big" id="finalScore">0</div>
+<div class="stats">
+<div class="stat"><div class="stat-v" id="fDist">0m</div><div class="stat-l">距离</div></div>
+<div class="stat"><div class="stat-v" id="fCombo">x1</div><div class="stat-l">最高连击</div></div>
+<div class="stat"><div class="stat-v" id="fSpeed">3</div><div class="stat-l">最终速度</div></div>
+</div>
+<div class="btn-row">
+<button class="btn btn-ghost" onclick="quitGame()">返回</button>
+<button class="btn btn-sm" onclick="startGame()">再来一次</button>
+</div>
+</div></div>
+
+<!-- 连击提示 -->
+<div class="combo-pop" id="comboPop"></div>
+
+<!-- 触屏 -->
+<div class="touch-area" id="touchArea" style="display:none">
+<div class="touch-btn t-jump" id="tJump">⬆️</div>
+<div class="touch-btn t-slide" id="tSlide">⬇️</div>
+</div>
+
+<script>
+// ====== SPCLAW平台衔接 ======
+var _spclawUser = null, _spclawGameId = null;
+window.addEventListener('message', function(e) {
+    if (!e.data || e.data.type !== 'spclaw_user') return;
+    _spclawUser = e.data;
+    _spclawGameId = e.data.gameId;
+});
+function reportScore(s) {
+    if (!_spclawGameId || !window.parent || window.parent === window) return;
+    window.parent.postMessage({ type: 'spclaw_score', gameId: _spclawGameId, score: s }, '*');
+}
+
+// ====== Canvas ======
+var cv = document.getElementById('c'), cx = cv.getContext('2d');
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+// ====== 宠物选择 ======
+var PETS = ['🐱','🐶','🐰','🦊','🐻','🐼','🐸','🦁'];
+var chosenPet = '🐱';
+function initPetRow() {
+    var box = document.getElementById('petRow'); box.innerHTML = '';
+    for (var i = 0; i < PETS.length; i++) {
+        var span = document.createElement('span');
+        span.className = 'pet-opt' + (PETS[i] === chosenPet ? ' picked' : '');
+        span.textContent = PETS[i];
+        span.setAttribute('data-pet', PETS[i]);
+        span.onclick = function() {
+            chosenPet = this.getAttribute('data-pet');
+            initPetRow();
+        };
+        box.appendChild(span);
+    }
+}
+initPetRow();
+
+// ====== 游戏状态 ======
+var state = 'menu', score = 0, dist = 0, combo = 1, maxCombo = 1, comboTimer = 0;
+var speed = 2.5, maxSpeed = 16, speedInc = 0.001;
+var groundY, invincible = false, invTimer = 0;
+var magnetActive = false, magnetTimer = 0;
+var rocketActive = false, rocketTimer = 0;
+
+// 玩家
+var P = { x:0, y:0, w:40, h:50, vy:0, jumping:false, sliding:false, slideT:0, onGround:true, jumpN:0, maxJ:2 };
+var GRAV = 0.6, JFORCE = -13.5, SLIDE_DUR = 40;
+
+var obstacles = [], collectibles = [], particles = [];
+var spawnT = 0, collectT = 0, bgX = 0, bgX2 = 0;
+
+// 音效
+var ACtx = window.AudioContext || window.webkitAudioContext, actx;
+function initA() { if (!actx) actx = new ACtx(); }
+function snd(f, d, t, v) {
+    if (!actx) return; t = t || 'sine'; v = v || 0.08;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.connect(g); g.connect(actx.destination); o.type = t;
+    o.frequency.setValueAtTime(f, actx.currentTime);
+    g.gain.setValueAtTime(v, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.start(); o.stop(actx.currentTime + d);
+}
+function sfxJump() { snd(500, .12); }
+function sfxCollect() { snd(800, .1); snd(1200, .08); }
+function sfxHit() { snd(150, .3, 'sawtooth', .1); }
+function sfxPower() { snd(600, .2, 'triangle'); snd(900, .15, 'triangle'); }
+
+// 输入
+var keys = {};
+window.addEventListener('keydown', function(e) {
+    keys[e.code] = true;
+    if (state === 'playing') {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') doJump();
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') doSlide();
+    }
+    if (['Space','ArrowUp','ArrowDown'].indexOf(e.code) !== -1) e.preventDefault();
+});
+window.addEventListener('keyup', function(e) { keys[e.code] = false; });
+
+document.getElementById('tJump').addEventListener('touchstart', function(e) { e.preventDefault(); if (state === 'playing') doJump(); });
+document.getElementById('tSlide').addEventListener('touchstart', function(e) { e.preventDefault(); if (state === 'playing') doSlide(); });
+cv.addEventListener('touchstart', function(e) {
+    if (state === 'playing') {
+        if (e.touches[0].clientX < cv.width / 2) doJump(); else doSlide();
+    }
+});
+
+function doJump() {
+    if (rocketActive) return;
+    if (P.jumpN < P.maxJ) {
+        P.vy = JFORCE * (P.jumpN === 1 ? 0.82 : 1);
+        P.jumping = true; P.onGround = false; P.jumpN++; P.sliding = false;
+        sfxJump();
+        for (var i = 0; i < 5; i++) particles.push(mkP(P.x + P.w / 2, P.y + P.h, '#feca57'));
+    }
+}
+function doSlide() {
+    if (rocketActive) return;
+    if (!P.sliding && P.onGround) { P.sliding = true; P.slideT = SLIDE_DUR; sfxJump(); }
+}
+
+// 障碍
+var OBS = [
+    { emoji: '🌵', w: 35, h: 50, ground: true },
+    { emoji: '🪨', w: 45, h: 35, ground: true },
+    { emoji: '🔥', w: 35, h: 40, ground: true },
+    { emoji: '💣', w: 35, h: 35, ground: true },
+    { emoji: '🦅', w: 40, h: 30, ground: false, flyH: 80 },
+    { emoji: '🦇', w: 35, h: 25, ground: false, flyH: 60 },
+    { emoji: '⛏️', w: 35, h: 45, ground: true },
+    { emoji: '🧱', w: 50, h: 40, ground: true },
+];
+
+// 收集物
+var COLL = [
+    { emoji: '⭐', pts: 100, w: 26, h: 26 },
+    { emoji: '🍬', pts: 200, w: 26, h: 26 },
+    { emoji: '💎', pts: 500, w: 26, h: 26 },
+    { emoji: '🌈', pts: 0, w: 32, h: 32, power: 'invincible' },
+    { emoji: '🧲', pts: 0, w: 32, h: 32, power: 'magnet' },
+    { emoji: '🚀', pts: 0, w: 32, h: 32, power: 'rocket' },
+];
+
+function spawnObs() {
+    var t = OBS[Math.floor(Math.random() * OBS.length)];
+    var y = t.ground ? groundY - t.h : groundY - t.h - (t.flyH || 70);
+    obstacles.push({ emoji: t.emoji, w: t.w, h: t.h, ground: t.ground, x: cv.width + 50, y: y });
+}
+
+function spawnColl() {
+    var r = Math.random();
+    var idx;
+    if (r < 0.05) idx = 5;      // 火箭 5%
+    else if (r < 0.10) idx = 4;  // 磁铁 5%
+    else if (r < 0.15) idx = 3;  // 彩虹 5%
+    else if (r < 0.30) idx = 2;  // 钻石 15%
+    else if (r < 0.55) idx = 1;  // 糖果 25%
+    else idx = 0;                 // 星星 45%
+    var t = COLL[idx];
+    var y = groundY - t.h - 20 - Math.random() * 60;
+    collectibles.push({ emoji: t.emoji, pts: t.pts, w: t.w, h: t.h, power: t.power || '', x: cv.width + 50, y: y });
+}
+
+function mkP(x, y, color) {
+    return { x: x, y: y, vx: (Math.random() - .5) * 6, vy: -Math.random() * 5 - 2, size: Math.random() * 5 + 2, color: color, life: 1, decay: Math.random() * .03 + .02 };
+}
+
+function overlap(x1, y1, w1, h1, x2, y2, w2, h2) {
+    return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
+}
+
+// ====== 绘制 ======
+function draw() {
+    var W = cv.width, H = cv.height;
+    groundY = H * 0.75;
+    P.x = W * 0.15;
+
+    // 天空
+    var sky = cx.createLinearGradient(0, 0, 0, groundY);
+    if (rocketActive) {
+        sky.addColorStop(0, '#1a1a4e'); sky.addColorStop(1, '#4a148c');
+    } else if (invincible) {
+        var t = Date.now() / 500;
+        sky.addColorStop(0, 'hsl(' + (t * 50 % 360) + ',70%,70%)');
+        sky.addColorStop(1, 'hsl(' + ((t * 50 + 60) % 360) + ',60%,80%)');
+    } else {
+        sky.addColorStop(0, '#74b9ff'); sky.addColorStop(0.6, '#a29bfe'); sky.addColorStop(1, '#dfe6e9');
+    }
+    cx.fillStyle = sky; cx.fillRect(0, 0, W, groundY);
+
+    // 云
+    cx.fillStyle = rocketActive ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.5)';
+    for (var i = 0; i < 8; i++) {
+        var cloudX = ((bgX2 * 0.3 + i * 200) % (W + 200)) - 100;
+        cx.beginPath(); cx.ellipse(cloudX, 30 + i * 25, 50 + i * 8, 15 + i * 3, 0, 0, Math.PI * 2); cx.fill();
+    }
+
+    // 远山
+    cx.fillStyle = invincible ? '#fd79a8' : (rocketActive ? '#6c5ce7' : '#55efc4');
+    for (var i = 0; i < 10; i++) {
+        var mx = ((bgX2 * 0.5 + i * 150) % (W + 300)) - 150;
+        cx.beginPath(); cx.moveTo(mx - 70, groundY * 0.85);
+        cx.quadraticCurveTo(mx, groundY * 0.85 - 60 - i * 8, mx + 70, groundY * 0.85); cx.fill();
+    }
+
+    // 树
+    var tc = invincible ? ['#fd79a8', '#e84393'] : rocketActive ? ['#9b59b6', '#8e44ad'] : ['#00b894', '#00cec9'];
+    for (var i = 0; i < 12; i++) {
+        var tx = ((bgX * 0.7 + i * 130) % (W + 100)) - 50;
+        cx.fillStyle = tc[i % 2]; cx.beginPath(); cx.arc(tx, groundY - 15, 18, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = '#795548'; cx.fillRect(tx - 3, groundY - 15, 6, 20);
+    }
+
+    // 花
+    cx.font = '16px serif';
+    var fl = ['🌸', '🌺', '🌻', '🌼', '🌷'];
+    for (var i = 0; i < 20; i++) {
+        cx.fillText(fl[i % 5], ((bgX + i * 80) % (W + 50)) - 25, groundY - 3);
+    }
+
+    // 草地
+    var grd = cx.createLinearGradient(0, groundY, 0, H);
+    if (rocketActive) { grd.addColorStop(0, '#4a148c'); grd.addColorStop(1, '#1a1a4e'); }
+    else if (invincible) { grd.addColorStop(0, '#fd79a8'); grd.addColorStop(1, '#6c5ce7'); }
+    else { grd.addColorStop(0, '#00b894'); grd.addColorStop(0.3, '#00cec9'); grd.addColorStop(1, '#0984e3'); }
+    cx.fillStyle = grd; cx.fillRect(0, groundY, W, H - groundY);
+
+    // 小路
+    cx.fillStyle = rocketActive ? '#9b59b6' : '#fdcb6e'; cx.fillRect(0, groundY, W, 8);
+    cx.fillStyle = rocketActive ? '#6c5ce7' : '#e17055';
+    for (var i = 0; i < 40; i++) cx.fillRect(((bgX * 2 + i * 45) % (W + 45)) - 22, groundY + 1, 18, 6);
+
+    // 收集物
+    cx.font = '24px serif';
+    for (var i = 0; i < collectibles.length; i++) {
+        var c = collectibles[i], bob = Math.sin(Date.now() / 200 + c.x) * 4;
+        cx.fillText(c.emoji, c.x, c.y + bob);
+        if (c.power) {
+            cx.strokeStyle = 'rgba(255,215,0,0.35)'; cx.lineWidth = 2;
+            cx.beginPath(); cx.arc(c.x + c.w / 2, c.y + c.h / 2 + bob, 18 + Math.sin(Date.now() / 150) * 4, 0, Math.PI * 2); cx.stroke();
+        }
+        // 磁铁吸引线
+        if (magnetActive && !c.power) {
+            cx.strokeStyle = 'rgba(255,215,0,0.15)'; cx.lineWidth = 1;
+            cx.beginPath(); cx.moveTo(P.x + P.w / 2, P.y + P.h / 2); cx.lineTo(c.x + c.w / 2, c.y + c.h / 2); cx.stroke();
+        }
+    }
+
+    // 障碍
+    cx.font = '34px serif';
+    for (var i = 0; i < obstacles.length; i++) cx.fillText(obstacles[i].emoji, obstacles[i].x, obstacles[i].y + obstacles[i].h - 5);
+
+    // 玩家
+    cx.save();
+    if (rocketActive) {
+        cx.font = '38px serif';
+        cx.fillText('🚀', P.x, P.y + P.h - 5);
+    } else if (P.sliding) {
+        cx.translate(P.x + P.w / 2, P.y + P.h);
+        cx.rotate(-Math.PI / 6);
+        cx.font = '32px serif';
+        cx.fillText(chosenPet, -P.w / 2, -8);
+    } else {
+        cx.font = '38px serif';
+        cx.fillText(chosenPet, P.x, P.y + P.h - 5);
+    }
+    cx.restore();
+
+    // 尾迹
+    if (state === 'playing') {
+        for (var i = 0; i < 2; i++) {
+            particles.push({
+                x: P.x + Math.random() * 10, y: P.y + P.h - 5,
+                vx: -2 - Math.random() * 2, vy: -Math.random() * 2,
+                size: Math.random() * 4 + 2,
+                color: rocketActive ? '#feca57' : invincible ? 'hsl(' + Math.random() * 360 + ',100%,70%)' : 'rgba(255,255,255,0.5)',
+                life: 0.5, decay: 0.03
+            });
+        }
+    }
+
+    // 粒子
+    for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        cx.globalAlpha = p.life; cx.fillStyle = p.color;
+        cx.beginPath(); cx.arc(p.x, p.y, p.size, 0, Math.PI * 2); cx.fill();
+    }
+    cx.globalAlpha = 1;
+
+    // 无敌光环
+    if (invincible) {
+        cx.strokeStyle = 'hsla(' + (Date.now() / 5 % 360) + ',100%,60%,0.5)'; cx.lineWidth = 3;
+        cx.beginPath(); cx.arc(P.x + P.w / 2, P.y + P.h / 2, 35 + Math.sin(Date.now() / 100) * 6, 0, Math.PI * 2); cx.stroke();
+    }
+    // 磁铁光环
+    if (magnetActive) {
+        cx.strokeStyle = 'rgba(255,215,0,0.3)'; cx.lineWidth = 2;
+        cx.beginPath(); cx.arc(P.x + P.w / 2, P.y + P.h / 2, 100 + Math.sin(Date.now() / 200) * 10, 0, Math.PI * 2); cx.stroke();
+    }
+
+    // 状态提示
+    var statusY = 60;
+    if (invincible) { cx.font = '14px sans-serif'; cx.fillStyle = '#ffd700'; cx.fillText('🌈 无敌 ' + Math.ceil(invTimer / 60) + 's', 10, statusY); statusY += 18; }
+    if (magnetActive) { cx.font = '14px sans-serif'; cx.fillStyle = '#ffd700'; cx.fillText('🧲 磁铁 ' + Math.ceil(magnetTimer / 60) + 's', 10, statusY); statusY += 18; }
+    if (rocketActive) { cx.font = '14px sans-serif'; cx.fillStyle = '#ffd700'; cx.fillText('🚀 飞天 ' + Math.ceil(rocketTimer / 60) + 's', 10, statusY); }
+    if (combo > 1) { cx.font = '16px sans-serif'; cx.fillStyle = '#ff6b6b'; cx.fillText('x' + combo + ' 连击！', cv.width - 100, 70); }
+}
+
+// ====== 更新 ======
+function update() {
+    if (state !== 'playing') return;
+    bgX += speed; bgX2 += speed * 0.5;
+    if (speed < maxSpeed) speed += speedInc;
+    dist += speed * 0.1;
+    score += Math.floor(speed * 0.5 * combo);
+
+    if (comboTimer > 0) { comboTimer--; if (comboTimer <= 0) combo = 1; }
+    if (invincible) { invTimer--; if (invTimer <= 0) invincible = false; }
+    if (magnetActive) { magnetTimer--; if (magnetTimer <= 0) magnetActive = false; }
+    if (rocketActive) {
+        rocketTimer--;
+        P.y = groundY - P.h - 80 - Math.sin(Date.now() / 200) * 15;
+        P.onGround = false;
+        if (rocketTimer <= 0) { rocketActive = false; P.vy = 0; }
+    }
+
+    // 物理
+    if (!rocketActive) {
+        if (!P.onGround) {
+            P.vy += GRAV; P.y += P.vy;
+            if (P.y >= groundY - P.h) {
+                P.y = groundY - P.h; P.vy = 0; P.onGround = true; P.jumping = false; P.jumpN = 0;
+            }
+        }
+        if (P.sliding) { P.slideT--; if (P.slideT <= 0) P.sliding = false; }
+    }
+
+    // 生成
+    spawnT++;
+    var spawnRate = Math.max(35, 200 - speed * 10);
+    if (spawnT > spawnRate) { spawnT = 0; spawnObs(); }
+    collectT++;
+    if (collectT > 40 + Math.random() * 25) { collectT = 0; spawnColl(); }
+
+    // 移动
+    for (var i = 0; i < obstacles.length; i++) obstacles[i].x -= speed;
+    obstacles = obstacles.filter(function(o) { return o.x > -60; });
+    for (var i = 0; i < collectibles.length; i++) collectibles[i].x -= speed;
+    collectibles = collectibles.filter(function(c) { return c.x > -40; });
+
+    var pH = P.sliding ? P.h * 0.4 : P.h;
+    var pY = P.sliding ? groundY - pH : P.y;
+
+    // 磁铁吸引
+    if (magnetActive) {
+        for (var i = 0; i < collectibles.length; i++) {
+            var c = collectibles[i];
+            if (c.power) continue;
+            var dx = (P.x + P.w / 2) - (c.x + c.w / 2);
+            var dy = (pY + pH / 2) - (c.y + c.h / 2);
+            var d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 150) {
+                c.x += dx / d * 5;
+                c.y += dy / d * 5;
+            }
+        }
+    }
+
+    // 收集碰撞
+    collectibles = collectibles.filter(function(c) {
+        if (overlap(P.x, pY, P.w, pH, c.x, c.y, c.w, c.h)) {
+            if (c.power === 'invincible') {
+                invincible = true; invTimer = 300; sfxPower();
+                combo = Math.min(combo + 1, 8); comboTimer = 300;
+                showCombo('🌈 无敌！');
+            } else if (c.power === 'magnet') {
+                magnetActive = true; magnetTimer = 360; sfxPower();
+                showCombo('🧲 磁铁！');
+            } else if (c.power === 'rocket') {
+                rocketActive = true; rocketTimer = 240; sfxPower();
+                P.sliding = false;
+                showCombo('🚀 飞天！');
+            } else {
+                score += c.pts * combo;
+                combo = Math.min(combo + 1, 8); comboTimer = 120;
+                if (combo > maxCombo) maxCombo = combo;
+                sfxCollect();
+            }
+            for (var j = 0; j < 8; j++) particles.push(mkP(c.x, c.y, '#feca57'));
+            return false;
+        }
+        return true;
+    });
+
+    // 障碍碰撞
+    if (!invincible && !rocketActive) {
+        for (var i = 0; i < obstacles.length; i++) {
+            var o = obstacles[i];
+            if (!o.ground && P.sliding) continue;
+            if (overlap(P.x + 5, pY + 5, P.w - 10, pH - 10, o.x + 5, o.y + 5, o.w - 10, o.h - 10)) {
+                gameOver(); return;
+            }
+        }
+    } else if (invincible || rocketActive) {
+        obstacles = obstacles.filter(function(o) {
+            if (overlap(P.x, pY, P.w, pH, o.x, o.y, o.w, o.h)) {
+                score += 50 * combo;
+                for (var j = 0; j < 8; j++) particles.push(mkP(o.x + o.w / 2, o.y + o.h / 2, '#ff6b6b'));
+                sfxCollect(); return false;
+            }
+            return true;
+        });
+    }
+
+    // 粒子
+    for (var i = 0; i < particles.length; i++) {
+        var p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= p.decay;
+    }
+    particles = particles.filter(function(p) { return p.life > 0; });
+
+    // HUD
+    document.getElementById('hScore').textContent = score.toLocaleString();
+    document.getElementById('hDist').textContent = Math.floor(dist) + 'm';
+}
+
+function showCombo(text) {
+    var el = document.getElementById('comboPop');
+    el.textContent = text;
+    el.style.opacity = '1';
+    el.style.color = '#ffd700';
+    el.style.textShadow = '2px 2px 0 rgba(0,0,0,.3)';
+    setTimeout(function() { el.style.opacity = '0'; }, 1200);
+}
+
+// ====== 流程 ======
+function startGame() {
+    initA(); resize();
+    state = 'playing';
+    score = 0; dist = 0; combo = 1; maxCombo = 1; comboTimer = 0;
+    speed = 2.5; invincible = false; invTimer = 0;
+    magnetActive = false; magnetTimer = 0;
+    rocketActive = false; rocketTimer = 0;
+    obstacles = []; collectibles = []; particles = [];
+    spawnT = 0; collectT = 0; bgX = 0; bgX2 = 0;
+    groundY = cv.height * 0.75;
+    P.y = groundY - P.h; P.vy = 0;
+    P.jumping = false; P.sliding = false; P.onGround = true; P.jumpN = 0;
+
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('endScreen').style.display = 'none';
+    document.getElementById('pauseScreen').style.display = 'none';
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('touchArea').style.display = 'flex';
+}
+
+function gameOver() {
+    state = 'dead'; sfxHit();
+    reportScore(score);
+    for (var i = 0; i < 30; i++) {
+        var cs = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#55efc4'];
+        particles.push(mkP(P.x + P.w / 2, P.y + P.h / 2, cs[Math.floor(Math.random() * 5)]));
+    }
+    setTimeout(function() {
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('touchArea').style.display = 'none';
+        document.getElementById('finalScore').textContent = score.toLocaleString();
+        document.getElementById('fDist').textContent = Math.floor(dist) + 'm';
+        document.getElementById('fCombo').textContent = 'x' + maxCombo;
+        document.getElementById('fSpeed').textContent = (Math.floor(speed * 10) / 10).toString();
+        document.getElementById('endScreen').style.display = 'flex';
+    }, 1200);
+}
+
+function pauseGame() {
+    if (state === 'playing') { state = 'paused'; document.getElementById('pauseScreen').style.display = 'flex'; }
+}
+function resumeGame() { state = 'playing'; document.getElementById('pauseScreen').style.display = 'none'; }
+function quitGame() {
+    state = 'menu';
+    document.getElementById('pauseScreen').style.display = 'none';
+    document.getElementById('endScreen').style.display = 'none';
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('touchArea').style.display = 'none';
+    document.getElementById('startScreen').style.display = 'flex';
+}
+
+function loop() {
+    if (state === 'playing' || state === 'dead') { update(); draw(); }
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

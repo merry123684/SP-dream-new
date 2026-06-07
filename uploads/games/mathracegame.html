@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏎️ 趣味数学赛车</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Arial', sans-serif;
+    text-align: center;
+    background: linear-gradient(to bottom, #b3e5fc, #ffffff);
+    margin: 0;
+    padding: 15px 10px;
+  }
+
+  h1 {
+    margin: 5px 0 10px;
+    font-size: 32px;
+    color: #e65100;
+    text-shadow: 1px 1px 0 #fff;
+  }
+
+  #question {
+    font-size: 28px;
+    margin: 10px 0;
+    color: #1a237e;
+    font-weight: bold;
+  }
+
+  #statusBar {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin: 8px auto;
+    font-size: 18px;
+    font-weight: bold;
+    flex-wrap: wrap;
+  }
+  #statusBar > div {
+    background: rgba(255,255,255,0.7);
+    padding: 5px 16px;
+    border-radius: 14px;
+    border: 2px solid #ff9800;
+  }
+
+  #gameArea {
+    margin: 12px auto;
+    width: 620px;
+    max-width: 96%;
+    height: 280px;
+    border: 4px solid #333;
+    position: relative;
+    background: linear-gradient(to bottom, #e8f5e9 0%, #c8e6c9 70%, #a5d6a7 100%);
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+
+  /* 赛道标记 */
+  #track-line {
+    position: absolute;
+    left: 0; right: 0; bottom: 58px;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, #fff 0px, #fff 20px, transparent 20px, transparent 30px);
+    opacity: 0.5;
+  }
+  #finish-line {
+    position: absolute;
+    right: 8px;
+    top: 0; bottom: 0;
+    width: 16px;
+    background: repeating-linear-gradient(0deg, #000 0px, #000 8px, #fff 8px, #fff 16px);
+    border-radius: 4px;
+    opacity: 0.4;
+  }
+  #start-line {
+    position: absolute;
+    left: 58px;
+    top: 0; bottom: 0;
+    width: 4px;
+    background: #fff;
+    opacity: 0.25;
+  }
+
+  /* 🏎️ 赛车 */
+  #car {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    font-size: 42px;
+    line-height: 1;
+    transition: left 0.25s ease-out, bottom 0.15s;
+    filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+    z-index: 5;
+    transform: scaleX(-1);
+  }
+  #car.jumping {
+    bottom: 80px !important;
+    transition: bottom 0.15s;
+  }
+
+  /* 障碍物 */
+  .obstacle {
+    position: absolute;
+    bottom: 8px;
+    font-size: 40px;
+    line-height: 1;
+    z-index: 4;
+    filter: drop-shadow(1px 1px 3px rgba(0,0,0,0.2));
+    transition: opacity 0.3s;
+  }
+  .obstacle.cleared {
+    opacity: 0.2;
+    transform: scale(0.5);
+  }
+
+  /* 输入区域 */
+  #inputArea {
+    margin: 12px auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #answerInput {
+    font-size: 22px;
+    width: 100px;
+    text-align: center;
+    padding: 6px;
+    border: 3px solid #ff9800;
+    border-radius: 10px;
+    outline: none;
+    font-weight: bold;
+  }
+  #answerInput:focus { border-color: #e65100; }
+
+  button {
+    font-size: 18px;
+    font-weight: bold;
+    padding: 8px 20px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  button:hover { transform: scale(1.05); }
+  button:active { transform: scale(0.95); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  #startBtn {
+    background: linear-gradient(135deg, #4caf50, #2e7d32);
+    color: #fff;
+    box-shadow: 0 3px 0 #1b5e20;
+  }
+  #endBtn {
+    background: linear-gradient(135deg, #ef5350, #c62828);
+    color: #fff;
+    box-shadow: 0 3px 0 #b71c1c;
+  }
+
+  /* 方块面板 */
+  #blocksArea {
+    margin: 12px auto;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    max-width: 520px;
+  }
+  .block {
+    width: 70px;
+    height: 70px;
+    background: linear-gradient(145deg, #fff9c4, #ffd54f);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 26px;
+    color: #e65100;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #f9a825;
+    transition: transform 0.12s, box-shadow 0.12s;
+    border: 2px solid #ffb300;
+    user-select: none;
+  }
+  .block:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 0 #f9a825;
+  }
+  .block:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #f9a825;
+  }
+  .block.correct-flash {
+    background: linear-gradient(145deg, #a5d6a7, #66bb6a);
+    border-color: #2e7d32;
+  }
+  .block.wrong-flash {
+    background: linear-gradient(145deg, #ef9a9a, #e53935);
+    border-color: #b71c1c;
+  }
+
+  /* 道具 */
+  #powerUps {
+    margin: 12px auto;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+  }
+  .powerUp {
+    width: 100px;
+    padding: 10px 0;
+    background: linear-gradient(135deg, #ffe082, #ffb300);
+    border-radius: 14px;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #f57f17;
+    transition: transform 0.12s;
+    user-select: none;
+    border: 2px solid #f57f17;
+  }
+  .powerUp:hover { transform: scale(1.08); }
+  .powerUp:active { transform: scale(0.95); }
+  .powerUp:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* 反馈消息 */
+  #feedback {
+    font-size: 22px;
+    font-weight: bold;
+    min-height: 32px;
+    margin: 6px 0;
+  }
+
+  /* 游戏结束 */
+  #gameOverOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 999;
+    justify-content: center;
+    align-items: center;
+  }
+  #gameOverOverlay.show {
+    display: flex;
+  }
+  #gameOverBox {
+    background: linear-gradient(145deg, #fff8e1, #fff);
+    border: 4px solid #ffb300;
+    border-radius: 24px;
+    padding: 30px 40px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  #gameOverBox h2 { font-size: 36px; color: #e65100; margin: 0 0 10px; }
+  #gameOverBox p { font-size: 22px; margin: 8px 0; }
+  #gameOverBox button {
+    margin-top: 16px;
+    background: linear-gradient(135deg, #ff9800, #f57c00);
+    color: #fff;
+    box-shadow: 0 3px 0 #e65100;
+    font-size: 20px;
+    padding: 10px 30px;
+  }
+
+  @media (max-width: 650px) {
+    #gameArea { height: 220px; }
+    #car { font-size: 32px; }
+    .obstacle { font-size: 30px; }
+    .block { width: 58px; height: 58px; font-size: 22px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🏎️ 趣味数学赛车</h1>
+
+<div id="statusBar">
+  <div id="score">🏆 分数: <span id="scoreVal">0</span></div>
+  <div id="level">📦 关卡: <span id="levelVal">1</span></div>
+  <div id="combo">🔥 连击: <span id="comboVal">0</span></div>
+  <div id="carCount">🚗 答对: <span id="carCountVal">0</span>/<span id="carMaxVal">10</span></div>
+</div>
+
+<div id="question">🎯 点击「出发！」开始比赛</div>
+
+<div id="inputArea">
+  <input type="number" id="answerInput" placeholder="答案" disabled>
+  <button id="startBtn">🚦 出发！</button>
+  <button id="endBtn" disabled>🏁 结束游戏</button>
+</div>
+
+<div id="feedback"></div>
+
+<div id="gameArea">
+  <div id="track-line"></div>
+  <div id="finish-line"></div>
+  <div id="start-line"></div>
+  <div id="car">🚗</div>
+</div>
+
+<div id="blocksArea"></div>
+
+<div id="powerUps">
+  <div class="powerUp" id="speedBoost">⚡ 加速</div>
+  <div class="powerUp" id="jump">🦘 跳跃</div>
+</div>
+
+<!-- 游戏结束弹窗 -->
+<div id="gameOverOverlay">
+  <div id="gameOverBox">
+    <h2>🏁 比赛结束</h2>
+    <p>最终得分: <span id="finalScore" style="color:#e65100;font-weight:900;font-size:30px;">0</span></p>
+    <button onclick="resetGame()">🔄 再来一局</button>
+  </div>
+</div>
+
+<script>
+// ====== 状态 ======
+let score = 0;
+let level = 1;
+let consecutiveCorrect = 0;
+let answerCount = 0;           // 当前关答对次数
+const MAX_ANSWERS = 10;       // 每关需要答对数
+let currentAnswer = 0;
+let jumpPass = false;     // 跳跃通行证：点跳跃后下一次前进无视障碍
+let obstacles = [];
+let spclawGameId = 0;
+let spclawUserId = 0;
+let gameRunning = false;
+let bgIndex = 0;
+const bgThemes = [
+  'linear-gradient(to bottom, #b3e5fc, #ffffff)',        // 晴空蓝
+  'linear-gradient(to bottom, #fff9c4, #ffffff)',        // 阳光黄
+  'linear-gradient(to bottom, #e8f5e9, #ffffff)',        // 森林绿
+  'linear-gradient(to bottom, #fce4ec, #ffffff)',        // 樱花粉
+  'linear-gradient(to bottom, #ede7f6, #ffffff)',        // 薰衣草紫
+  'linear-gradient(to bottom, #ffe0b2, #ffffff)',        // 暖橘
+  'linear-gradient(to bottom, #e0f7fa, #ffffff)',        // 薄荷青
+  'linear-gradient(to bottom, #f3e5f5, #ffffff)',        // 淡紫
+];
+function cycleBg() {
+  bgIndex = (bgIndex + 1) % bgThemes.length;
+  document.body.style.background = bgThemes[bgIndex];
+}
+
+const carEmojis = ['🚙', '🏎️', '🚗', '🚙', '🏎️'];
+const obstacleEmojis = ['🪨', '🛑', '🚧', '🪵', '🛞'];
+
+// ====== DOM 引用 ======
+const car = document.getElementById('car');
+const questionEl = document.getElementById('question');
+const input = document.getElementById('answerInput');
+const startBtn = document.getElementById('startBtn');
+const endBtn = document.getElementById('endBtn');
+const blocksArea = document.getElementById('blocksArea');
+const gameArea = document.getElementById('gameArea');
+const scoreEl = document.getElementById('scoreVal');
+const levelEl = document.getElementById('levelVal');
+const comboEl = document.getElementById('comboVal');
+const carCountEl = document.getElementById('carCountVal');
+const carMaxEl = document.getElementById('carMaxVal');
+const feedbackEl = document.getElementById('feedback');
+const speedBoostBtn = document.getElementById('speedBoost');
+const jumpBtn = document.getElementById('jump');
+const gameOverOverlay = document.getElementById('gameOverOverlay');
+const finalScoreEl = document.getElementById('finalScore');
+
+// ====== 工具 ======
+function rand(a, b) {
+  return Math.floor(Math.random() * (b - a + 1)) + a;
+}
+function randElt(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+// ====== 赛道 ======
+function updateTrack() {
+  carMaxEl.textContent = MAX_ANSWERS;
+}
+updateTrack();
+
+// ====== 题目生成 ======
+function generateQuestion() {
+  let maxNum = 8 + level * 3;
+  let a = rand(1, maxNum);
+  let b = rand(1, maxNum);
+  // 随关卡增加乘法比重
+  let ops;
+  if (level <= 2) ops = ['+', '-', '+'];
+  else if (level <= 4) ops = ['+', '-', '*'];
+  else ops = ['+', '-', '*', '*'];
+  let op = randElt(ops);
+  switch (op) {
+    case '+': currentAnswer = a + b; break;
+    case '-': currentAnswer = a - b; break;
+    case '*': currentAnswer = a * b; break;
+  }
+  questionEl.textContent = `🧮 计算: ${a} ${op} ${b} = ?`;
+  input.value = '';
+  input.focus();
+}
+
+// ====== 方块生成（排序 + 混入正确项） ======
+function generateBlocks() {
+  blocksArea.innerHTML = '';
+  let total = 4 + level;
+  if (total > 8) total = 8;
+
+  // 用 Set 保证不重复（范围按需扩大防死循环）
+  let optSet = new Set();
+  let spread = Math.max(6, total * 2);
+  let lo = Math.max(0, currentAnswer - spread);
+  let hi = currentAnswer + spread;
+  let safety = 0;
+  while (optSet.size < total - 1 && safety < 500) {
+    let v = rand(lo, hi);
+    if (v !== currentAnswer) optSet.add(v);
+    safety++;
+  }
+
+  let values = [...optSet];
+  // 把正确答案插到随机位置
+  let correctIdx = rand(0, values.length);
+  values.splice(correctIdx, 0, currentAnswer);
+
+  // 从小到大排序
+  values.sort((a, b) => a - b);
+  // 重新定位正确答案（可能有相同值，标记第一个出现的）
+  let newCorrectIdx = values.indexOf(currentAnswer);
+
+  values.forEach((val, idx) => {
+    let block = document.createElement('div');
+    block.className = 'block';
+    block.textContent = val;
+    block.dataset.isCorrect = (idx === newCorrectIdx) ? '1' : '0';
+    block.addEventListener('click', () => handleAnswer(block));
+    blocksArea.appendChild(block);
+  });
+}
+
+// ====== 障碍物生成 ======
+function generateObstacles() {
+  // 清除旧障碍
+  obstacles.forEach(obs => { if (obs.parentNode) obs.parentNode.removeChild(obs); });
+  obstacles = [];
+  let count = Math.min(level, 6);
+  // 选不重复的位置（避开起点 10～70 区域）
+  let positions = new Set();
+  let attempts = 0;
+  while (positions.size < count && attempts < 100) {
+    let pos = rand(110, 480); // 避开起点区
+    // 各自之间至少隔 60px
+    let tooClose = false;
+    for (let p of positions) {
+      if (Math.abs(p - pos) < 60) { tooClose = true; break; }
+    }
+    if (!tooClose) positions.add(pos);
+    attempts++;
+  }
+  positions.forEach(pos => {
+    let obs = document.createElement('div');
+    obs.className = 'obstacle';
+    obs.textContent = randElt(obstacleEmojis);
+    obs.style.left = pos + 'px';
+    obs.dataset.passed = 'false';
+    gameArea.appendChild(obs);
+    obstacles.push(obs);
+  });
+}
+
+// ====== 赛车移动 ======
+function moveCar(distance) {
+  let cur = parseInt(car.style.left) || 10;
+  let newLeft = cur + (distance || 50);
+
+  // 检查障碍
+  let blocked = false;
+  obstacles.forEach(obs => {
+    if (obs.dataset.passed === 'true') return;
+    let obsLeft = parseInt(obs.style.left);
+    if (newLeft + 20 > obsLeft && newLeft < obsLeft + 38) {
+      blocked = true;
+    }
+  });
+
+  if (blocked && !jumpPass) {
+    feedbackEl.textContent = '🚧 有障碍！先点「跳跃」跳过去！';
+    return false;
+  }
+
+  // 使用跳跃通行证后清除
+  if (jumpPass) jumpPass = false;
+
+  // 标记已过的障碍
+  obstacles.forEach(obs => {
+    if (obs.dataset.passed === 'true') return;
+    let obsLeft = parseInt(obs.style.left);
+    if (newLeft > obsLeft + 38) {
+      obs.dataset.passed = 'true';
+      obs.classList.add('cleared');
+    }
+  });
+
+  if (newLeft >= 550) {
+    levelUp();
+    return true;
+  }
+
+  car.style.left = newLeft + 'px';
+  feedbackEl.textContent = '';
+  return true;
+}
+
+// ====== 处理答案 ======
+function handleAnswer(blockEl) {
+  if (!gameRunning) return;
+  let val = parseInt(blockEl.textContent);
+  let isCorrect = blockEl.dataset.isCorrect === '1';
+
+  // 闪白效果
+  blockEl.classList.add(isCorrect ? 'correct-flash' : 'wrong-flash');
+  setTimeout(() => blockEl.classList.remove('correct-flash', 'wrong-flash'), 300);
+
+  if (isCorrect) {
+    score += 10 + consecutiveCorrect * 2;
+    consecutiveCorrect++;
+    answerCount++;
+    comboEl.textContent = consecutiveCorrect;
+    scoreEl.textContent = score;
+    carCountEl.textContent = answerCount;
+
+    // 加速表情
+    if (consecutiveCorrect >= 3) feedbackEl.textContent = `🔥 ${consecutiveCorrect}连击！太棒了！`;
+    else if (consecutiveCorrect >= 5) feedbackEl.textContent = `⚡ ${consecutiveCorrect}连击！无人能挡！`;
+    else feedbackEl.textContent = '✅ 答对了！赛车前进！';
+
+    // 推进赛车
+    let bonus = Math.floor(consecutiveCorrect / 3) * 10; // 连击额外加速
+    moveCar(50 + bonus);
+
+    generateQuestion();
+    generateBlocks();
+  } else {
+    score = Math.max(0, score - 3);
+    consecutiveCorrect = 0;
+    comboEl.textContent = '0';
+    scoreEl.textContent = score;
+    feedbackEl.textContent = '❌ 答错了 -3分，连击中断';
+    // 不对，保留当前题
+  }
+}
+
+// ====== 升级 ======
+async function levelUp() {
+  gameRunning = false;
+  input.disabled = true;
+  level++;
+  levelEl.textContent = level;
+  answerCount = 0;
+  carCountEl.textContent = '0';
+  consecutiveCorrect = 0;
+  comboEl.textContent = '0';
+
+  feedbackEl.textContent = `🎉 通关！进入第 ${level} 关！`;
+  cycleBg();
+  // 随机换车
+  car.textContent = randElt(carEmojis);
+  car.style.left = '10px';
+
+  // 所有障碍消失动画
+  obstacles.forEach(obs => {
+    obs.classList.add('cleared');
+  });
+  await sleep(500);
+  // 清除旧障碍并生成新的
+  obstacles.forEach(obs => { if (obs.parentNode) obs.parentNode.removeChild(obs); });
+  obstacles = [];
+
+  generateObstacles();
+  generateQuestion();
+  generateBlocks();
+  input.disabled = false;
+  input.focus();
+  gameRunning = true;
+}
+
+// ====== 跳跃 ======
+jumpBtn.addEventListener('click', () => {
+  if (!gameRunning) return;
+  if (jumpPass) {
+    feedbackEl.textContent = '🦘 已经在跳跃准备了，答对一题就能跳过障碍！';
+    return;
+  }
+  jumpPass = true;
+  car.classList.add('jumping');
+  feedbackEl.textContent = '🦘 跳跃准备！答对一题就能跳过障碍！';
+  setTimeout(() => {
+    car.classList.remove('jumping');
+    // 3秒内没用掉就收回
+    if (jumpPass) {
+      jumpPass = false;
+      feedbackEl.textContent = '⏰ 跳跃过期了，再点一次吧';
+    }
+  }, 3000);
+});
+
+// ====== 加速道具 ======
+speedBoostBtn.addEventListener('click', () => {
+  if (!gameRunning) return;
+  if (moveCar(120)) {
+    feedbackEl.textContent = '⚡ 加速冲刺！';
+  }
+});
+
+// ====== 游戏结束 ======
+function endGame() {
+  gameRunning = false;
+  input.disabled = true;
+  startBtn.disabled = false;
+  endBtn.disabled = true;
+  finalScoreEl.textContent = score;
+  gameOverOverlay.classList.add('show');
+  // 提交 SPCLAW 成绩
+  if (spclawGameId && spclawUserId) {
+    window.parent.postMessage({
+      type: 'spclaw_score',
+      gameId: spclawGameId,
+      score: score
+    }, '*');
+  }
+}
+
+// ====== 重置 ======
+function resetGame() {
+  score = 0;
+  level = 1;
+  consecutiveCorrect = 0;
+  answerCount = 0;
+  jumpPass = false;
+  gameRunning = false;
+
+  scoreEl.textContent = '0';
+  levelEl.textContent = '1';
+  comboEl.textContent = '0';
+  carCountEl.textContent = '0';
+  feedbackEl.textContent = '';
+  car.textContent = '🚗';
+  car.style.left = '10px';
+  car.classList.remove('jumping');
+
+  // 清除障碍
+  obstacles.forEach(obs => { if (obs.parentNode) obs.parentNode.removeChild(obs); });
+  obstacles = [];
+
+  gameOverOverlay.classList.remove('show');
+  input.disabled = false;
+  startBtn.disabled = false;
+  endBtn.disabled = true;
+  startBtn.textContent = '🚦 出发！';
+  questionEl.textContent = '🎯 点击「出发！」开始比赛';
+
+  generateObstacles();
+  generateQuestion();
+  generateBlocks();
+  input.disabled = true;
+  startBtn.disabled = false;
+}
+
+// ====== 开始游戏 ======
+startBtn.addEventListener('click', () => {
+  startBtn.disabled = true;
+  endBtn.disabled = false;
+  startBtn.textContent = '🏁 比赛中...';
+  questionEl.textContent = '🧮 计算: 准备...';
+  input.disabled = false;
+
+  score = 0;
+  level = 1;
+  consecutiveCorrect = 0;
+  answerCount = 0;
+  scoreEl.textContent = '0';
+  levelEl.textContent = '1';
+  comboEl.textContent = '0';
+  carCountEl.textContent = '0';
+  feedbackEl.textContent = '';
+  car.textContent = '🚗';
+  car.style.left = '10px';
+  car.classList.remove('jumping');
+
+  // 清障碍
+  obstacles.forEach(obs => { if (obs.parentNode) obs.parentNode.removeChild(obs); });
+  obstacles = [];
+
+  generateObstacles();
+  generateQuestion();
+  generateBlocks();
+  input.value = '';
+  input.focus();
+  gameRunning = true;
+});
+
+// ====== 结束游戏按钮 ======
+endBtn.addEventListener('click', () => {
+  if (!gameRunning) return;
+  endGame();
+});
+
+// ====== 键盘 Enter ======
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && gameRunning) {
+    let val = parseInt(input.value);
+    if (isNaN(val)) { feedbackEl.textContent = '⚠️ 请输入数字！'; return; }
+    // 在方块中找到匹配数字
+    let blocks = document.querySelectorAll('.block');
+    let found = null;
+    blocks.forEach(b => {
+      if (parseInt(b.textContent) === val) found = b;
+    });
+    if (found) handleAnswer(found);
+    else feedbackEl.textContent = `❌ 没有 ${val} 这个选项`;
+  }
+});
+
+// ====== 接收 SPCLAW 平台信息 ======
+window.addEventListener('message', (e) => {
+  if (!e.data || e.data.type !== 'spclaw_user') return;
+  spclawGameId = e.data.gameId || 0;
+  spclawUserId = e.data.userId || 0;
+});
+
+// ====== 初始化 ======
+resetGame();
+</script>
+</body>
+</html>

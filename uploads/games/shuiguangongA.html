@@ -1,0 +1,1322 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔧 水管工终极版 Pipe Master Ultimate</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+  body {
+    background: #0a0e1a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: 'Orbitron', 'Segoe UI', sans-serif;
+    color: #e0e0e0;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  #bgCanvas {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    z-index: 0; pointer-events: none;
+  }
+  .game-wrapper {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px; width: 100%; max-width: 900px;
+  }
+  h1 {
+    font-size: 1.8em; font-weight: 900;
+    background: linear-gradient(135deg, #00d4ff, #00ff88, #ff6600);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    margin: 10px 0 5px;
+    letter-spacing: 2px;
+  }
+  .subtitle { font-size: 0.7em; color: #5a7a9a; margin-bottom: 10px; letter-spacing: 3px; }
+
+  /* Top Bar */
+  .top-bar {
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    margin-bottom: 10px; width: 100%;
+  }
+  .stat-box {
+    background: linear-gradient(145deg, #141a2e, #1a2240);
+    border: 1px solid #2a3a5a; border-radius: 12px;
+    padding: 8px 16px; text-align: center; min-width: 100px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .stat-box .label { font-size: 0.55em; color: #5a8abf; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-box .value { font-size: 1.2em; font-weight: 700; color: #00d4ff; margin-top: 2px; }
+  .stat-box .value.gold { color: #ffd700; }
+  .stat-box .value.green { color: #00ff88; }
+  .stat-box .value.orange { color: #ff8800; }
+
+  /* Controls */
+  .controls {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    margin-bottom: 10px;
+  }
+  .btn {
+    padding: 8px 18px; border: none; border-radius: 10px;
+    font-family: 'Orbitron', sans-serif; font-size: 0.7em; font-weight: 700;
+    cursor: pointer; transition: all 0.3s; letter-spacing: 1px;
+    text-transform: uppercase; position: relative; overflow: hidden;
+  }
+  .btn::after {
+    content: ''; position: absolute; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .btn:hover::after { opacity: 1; }
+  .btn:active { transform: scale(0.95); }
+  .btn-primary { background: linear-gradient(135deg, #0066cc, #0044aa); color: #fff; box-shadow: 0 4px 15px rgba(0,100,255,0.3); }
+  .btn-primary:hover { background: linear-gradient(135deg, #0077ee, #0055cc); }
+  .btn-success { background: linear-gradient(135deg, #00aa44, #008833); color: #fff; box-shadow: 0 4px 15px rgba(0,200,100,0.3); }
+  .btn-warning { background: linear-gradient(135deg, #cc6600, #aa4400); color: #fff; box-shadow: 0 4px 15px rgba(200,100,0,0.3); }
+  .btn-danger { background: linear-gradient(135deg, #cc2200, #aa1100); color: #fff; box-shadow: 0 4px 15px rgba(200,50,0,0.3); }
+  .btn-info { background: linear-gradient(135deg, #6a00cc, #4400aa); color: #fff; box-shadow: 0 4px 15px rgba(100,0,200,0.3); }
+  .btn-sm { padding: 6px 12px; font-size: 0.6em; }
+
+  /* Difficulty buttons */
+  .diff-bar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; }
+  .diff-btn {
+    padding: 6px 14px; border: 2px solid #2a3a5a; border-radius: 8px;
+    background: transparent; color: #5a8abf; font-family: 'Orbitron', sans-serif;
+    font-size: 0.6em; cursor: pointer; transition: all 0.3s; letter-spacing: 1px;
+  }
+  .diff-btn:hover { border-color: #00d4ff; color: #00d4ff; }
+  .diff-btn.active { border-color: #00d4ff; background: rgba(0,212,255,0.15); color: #00d4ff; box-shadow: 0 0 15px rgba(0,212,255,0.2); }
+
+  /* Game Board */
+  .board-container {
+    position: relative;
+    background: linear-gradient(145deg, #0d1220, #111827);
+    border: 2px solid #1e2d4a;
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+    margin-bottom: 10px;
+  }
+  #gameCanvas {
+    display: block;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Source / Sink labels */
+  .pipe-labels {
+    display: flex; justify-content: space-between; width: 100%;
+    padding: 0 5px; margin-top: 5px;
+  }
+  .pipe-label {
+    font-size: 0.6em; letter-spacing: 1px; padding: 3px 10px;
+    border-radius: 6px;
+  }
+  .pipe-label.src { color: #00ff88; background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3); }
+  .pipe-label.snk { color: #ff4444; background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.3); }
+
+  /* Feature guide panel */
+  .guide-panel {
+    background: linear-gradient(145deg, #141a2e, #1a2240);
+    border: 1px solid #2a3a5a;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 10px 0 5px;
+    width: 100%; max-width: 600px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  .guide-panel h3 {
+    color: #00d4ff;
+    font-size: 1em;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .guide-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(42,58,90,0.3);
+  }
+  .guide-row:last-child { border-bottom: none; }
+  .guide-icon {
+    width: 32px;
+    text-align: center;
+    font-size: 1.3em;
+    flex-shrink: 0;
+  }
+  .guide-label {
+    color: #5a8abf;
+    font-size: 0.85em;
+    min-width: 80px;
+    letter-spacing: 1px;
+  }
+  .guide-desc {
+    color: #b0c4de;
+    font-size: 0.85em;
+    letter-spacing: 1px;
+  }
+
+  /* Progress bar */
+  .progress-container {
+    width: 100%; max-width: 500px;
+    background: #141a2e; border-radius: 10px; height: 20px;
+    margin-bottom: 10px; overflow: hidden;
+    border: 1px solid #2a3a5a;
+  }
+  .progress-bar {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, #00d4ff, #00ff88);
+    transition: width 0.5s ease; position: relative;
+    box-shadow: 0 0 10px rgba(0,212,255,0.4);
+  }
+  .progress-text {
+    font-size: 0.55em; color: #5a8abf; margin-bottom: 3px; text-align: center;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; top:0; left:0; width:100%; height:100%;
+    background: rgba(0,0,0,0.8); z-index: 100;
+    justify-content: center; align-items: center;
+    backdrop-filter: blur(5px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: linear-gradient(145deg, #141a2e, #1a2240);
+    border: 2px solid #2a4a6a; border-radius: 20px;
+    padding: 30px; max-width: 420px; width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: modalIn 0.4s ease;
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.8) translateY(30px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .modal h2 { font-size: 1.5em; margin-bottom: 10px; }
+  .modal p { font-size: 0.7em; color: #8a9ab0; margin-bottom: 15px; line-height: 1.6; }
+  .modal .stars { font-size: 2.5em; margin: 10px 0; }
+  .modal .score-detail { font-size: 0.65em; color: #5a8abf; margin: 5px 0; }
+
+  /* Tooltip */
+  .tooltip {
+    position: absolute; background: #1a2240; border: 1px solid #2a4a6a;
+    border-radius: 8px; padding: 8px 12px; font-size: 0.6em;
+    color: #8a9ab0; z-index: 50; pointer-events: none;
+    opacity: 0; transition: opacity 0.3s;
+    max-width: 200px; line-height: 1.4;
+  }
+  .tooltip.show { opacity: 1; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    h1 { font-size: 1.3em; }
+    .stat-box { min-width: 70px; padding: 5px 10px; }
+    .stat-box .value { font-size: 1em; }
+    .board-container { padding: 8px; }
+    .btn { padding: 6px 12px; font-size: 0.6em; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="game-wrapper">
+<h1>🔧 水管工终极版 <span style="font-size:0.45em;color:rgba(0,212,255,0.2);font-weight:900;letter-spacing:2px;vertical-align:middle;">SPCLAW</span></h1>
+<div class="subtitle">PIPE MASTER ULTIMATE</div>
+
+<div class="diff-bar">
+<button class="diff-btn active" onclick="setDifficulty(0)">🟢 入门 5×5</button>
+<button class="diff-btn" onclick="setDifficulty(1)">🔵 简单 6×6</button>
+<button class="diff-btn" onclick="setDifficulty(2)">🟡 中等 7×7</button>
+<button class="diff-btn" onclick="setDifficulty(3)">🟠 困难 8×8</button>
+<button class="diff-btn" onclick="setDifficulty(4)">🔴 专家 9×9</button>
+<button class="diff-btn" onclick="setDifficulty(5)">💀 地狱 10×10</button>
+</div>
+
+<div class="top-bar">
+<div class="stat-box"><div class="label">关卡</div><div class="value gold" id="levelVal">1</div></div>
+<div class="stat-box"><div class="label">步数</div><div class="value" id="movesVal">0</div></div>
+<div class="stat-box"><div class="label">时间</div><div class="value orange" id="timeVal">00:00</div></div>
+<div class="stat-box"><div class="label">连通率</div><div class="value green" id="connVal">0%</div></div>
+<div class="stat-box"><div class="label">总分</div><div class="value gold" id="scoreVal">0</div></div>
+</div>
+
+<div class="progress-text">管道连通进度</div>
+<div class="progress-container">
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+</div>
+
+<div class="controls">
+<button class="btn btn-success" onclick="newGame()">🆕 新游戏</button>
+<button class="btn btn-primary" onclick="useHint()">💡 提示 (<span id="hintCount">3</span>)</button>
+<button class="btn btn-warning" onclick="undoMove()">↩️ 撤销</button>
+<button class="btn btn-info" onclick="autoSolve()">🤖 自动</button>
+<button class="btn btn-danger" onclick="resetPuzzle()">🔄 重置</button>
+</div>
+
+<div class="board-container">
+<canvas id="gameCanvas"></canvas>
+<div class="pipe-labels">
+<span class="pipe-label src">💧 水源 IN <span style="font-size:1.2em;">← 水从左边流入</span></span>
+<span class="pipe-label snk">🏠 出口 OUT <span style="font-size:1.2em;">→ 水从右边流出</span></span>
+</div>
+</div>
+</div>
+
+<div class="guide-panel">
+<h3>🎮 游戏特色一览</h3>
+<div class="guide-row">
+  <div class="guide-icon">🖱️</div>
+  <div class="guide-label">左键点击</div>
+  <div class="guide-desc">顺时针旋转水管</div>
+</div>
+<div class="guide-row">
+  <div class="guide-icon">🖱️</div>
+  <div class="guide-label">右键点击</div>
+  <div class="guide-desc">逆时针旋转水管</div>
+</div>
+<div class="guide-row">
+  <div class="guide-icon">🎯</div>
+  <div class="guide-label">目标</div>
+  <div class="guide-desc">连通 💧水源 → 🏠出口 的所有管道</div>
+</div>
+</div>
+
+<!-- Win Modal -->
+<div class="modal-overlay" id="winModal">
+<div class="modal">
+<h2 id="winTitle">🎉 恭喜过关！</h2>
+<div class="stars" id="winStars">⭐⭐⭐</div>
+<div class="score-detail" id="winDetail"></div>
+<p id="winMsg">水管全部连通，水流畅通无阻！</p>
+<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+<button class="btn btn-success" onclick="nextLevel()">▶️ 下一关</button>
+<button class="btn btn-primary" onclick="closeModal()">🔁 再玩一次</button>
+</div>
+</div>
+</div>
+
+<script>
+// ==================== BACKGROUND PARTICLES ====================
+const bgC = document.getElementById('bgCanvas');
+const bgCtx = bgC.getContext('2d');
+let bgParticles = [];
+
+function initBg() {
+  bgC.width = window.innerWidth;
+  bgC.height = window.innerHeight;
+  bgParticles = [];
+  for (let i = 0; i < 50; i++) {
+    bgParticles.push({
+      x: Math.random() * bgC.width,
+      y: Math.random() * bgC.height,
+      r: Math.random() * 2 + 0.5,
+      dx: (Math.random() - 0.5) * 0.3,
+      dy: (Math.random() - 0.5) * 0.3,
+      alpha: Math.random() * 0.3 + 0.1,
+      color: ['#00d4ff','#00ff88','#ff6600','#6a00cc'][Math.floor(Math.random()*4)]
+    });
+  }
+}
+
+function animBg() {
+  bgCtx.clearRect(0, 0, bgC.width, bgC.height);
+  bgParticles.forEach(p => {
+    p.x += p.dx; p.y += p.dy;
+    if (p.x < 0) p.x = bgC.width;
+    if (p.x > bgC.width) p.x = 0;
+    if (p.y < 0) p.y = bgC.height;
+    if (p.y > bgC.height) p.y = 0;
+    bgCtx.beginPath();
+    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    bgCtx.fillStyle = p.color;
+    bgCtx.globalAlpha = p.alpha;
+    bgCtx.fill();
+  });
+  bgCtx.globalAlpha = 1;
+  requestAnimationFrame(animBg);
+}
+
+window.addEventListener('resize', initBg);
+initBg();
+animBg();
+
+// ====== SPCLAW 成绩接入 ======
+let _gameId = 0;
+let _userId = 0;
+
+window.addEventListener('message', function(e){
+    if(e.data && e.data.type === 'spclaw_user'){
+        _gameId = e.data.gameId || 0;
+        _userId = e.data.userId || 0;
+    }
+});
+
+// ==================== GAME CONFIG ====================
+const TOP = 1, RIGHT = 2, BOTTOM = 4, LEFT = 8;
+const DIR_DR = { [TOP]: [-1,0], [RIGHT]: [0,1], [BOTTOM]: [1,0], [LEFT]: [0,-1] };
+const OPPOSITE = { [TOP]: BOTTOM, [RIGHT]: LEFT, [BOTTOM]: TOP, [LEFT]: RIGHT };
+const DIRS = [TOP, RIGHT, BOTTOM, LEFT];
+
+const DIFFICULTIES = [
+  { name:'入门', rows:5, cols:5 },
+  { name:'简单', rows:6, cols:6 },
+  { name:'中等', rows:7, cols:7 },
+  { name:'困难', rows:8, cols:8 },
+  { name:'专家', rows:9, cols:9 },
+  { name:'地狱', rows:10, cols:10 }
+];
+
+// ==================== GAME STATE ====================
+let difficulty = 0;
+let grid = [];
+let rows = 5, cols = 5;
+let level = 1;
+let moves = 0;
+let totalScore = 0;
+let hints = 3;
+let timerStart = 0;
+let timerInterval = null;
+let elapsed = 0;
+let solved = false;
+let moveHistory = [];
+let waterCells = new Set();
+let cellSize = 60;
+let hoverCell = null;
+let rotationAnims = {};
+let waterAnimPhase = 0;
+let celebrationParticles = [];
+let drawFlowArrows = false;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// ==================== AUDIO ====================
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+}
+
+function playSound(type) {
+  try {
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (type === 'rotate') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(800, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'connect') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(523, now);
+      osc.frequency.setValueAtTime(659, now + 0.1);
+      osc.frequency.setValueAtTime(784, now + 0.2);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now); osc.stop(now + 0.35);
+    } else if (type === 'win') {
+      [523,659,784,1047].forEach((f,i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now + i*0.15);
+        g.gain.setValueAtTime(0.1, now + i*0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i*0.15 + 0.4);
+        o.start(now + i*0.15); o.stop(now + i*0.15 + 0.4);
+      });
+    } else if (type === 'hint') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.15);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now); osc.stop(now + 0.2);
+    }
+  } catch(e) {}
+}
+
+// ==================== PIPE UTILITIES ====================
+function rotateMask(mask, times) {
+  times = ((times % 4) + 4) % 4;
+  for (let i = 0; i < times; i++) {
+    let n = 0;
+    if (mask & TOP) n |= RIGHT;
+    if (mask & RIGHT) n |= BOTTOM;
+    if (mask & BOTTOM) n |= LEFT;
+    if (mask & LEFT) n |= TOP;
+    mask = n;
+  }
+  return mask;
+}
+
+function getActualConnections(cell) {
+  return rotateMask(cell.baseMask, cell.rotation);
+}
+
+function countBits(n) { let c=0; while(n){c+=n&1;n>>=1;} return c; }
+
+// ==================== PUZZLE GENERATION ====================
+function generatePuzzle() {
+  // Create grid connections using randomized DFS spanning tree
+  let conns = Array.from({length:rows}, ()=>Array.from({length:cols}, ()=>new Set()));
+  let visited = Array.from({length:rows}, ()=>Array(cols).fill(false));
+
+  // Random DFS
+  let stack = [[0, 0]];
+  visited[0][0] = true;
+
+  while (stack.length > 0) {
+    let [r, c] = stack[stack.length - 1];
+    let neighbors = [];
+    for (let d of DIRS) {
+      let [dr, dc] = DIR_DR[d];
+      let nr = r+dr, nc = c+dc;
+      if (nr>=0 && nr<rows && nc>=0 && nc<cols && !visited[nr][nc]) {
+        neighbors.push([nr, nc, d]);
+      }
+    }
+    if (neighbors.length === 0) {
+      stack.pop();
+    } else {
+      let [nr, nc, d] = neighbors[Math.floor(Math.random()*neighbors.length)];
+      visited[nr][nc] = true;
+      conns[r][c].add(d);
+      conns[nr][nc].add(OPPOSITE[d]);
+      stack.push([nr, nc]);
+    }
+  }
+
+  // Source: middle-left has external LEFT connection
+  let srcRow = Math.floor(rows/2);
+  conns[srcRow][0].add(LEFT);
+  // Sink: middle-right has external RIGHT connection
+  let snkRow = Math.floor(rows/2);
+  conns[snkRow][cols-1].add(RIGHT);
+
+  // Build grid
+  grid = [];
+  for (let r = 0; r < rows; r++) {
+    grid[r] = [];
+    for (let c = 0; c < cols; c++) {
+      let mask = 0;
+      for (let d of conns[r][c]) mask |= d;
+      // Find a base orientation
+      let baseMask = mask;
+      let correctRot = 0;
+      // Normalize: store the mask at rotation 0 as the canonical form
+      // and the correct rotation to get to the solution
+      grid[r][c] = {
+        baseMask: mask,
+        rotation: 0, // will be scrambled
+        isSource: (r === srcRow && c === 0),
+        isSink: (r === snkRow && c === cols-1),
+        row: r, col: c,
+        hintGlow: 0
+      };
+    }
+  }
+
+  // Scramble rotations
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      let scramble = Math.floor(Math.random() * 3) + 1; // 1-3 rotations
+      let cell = grid[r][c];
+      // The baseMask stays the same, but we "un-rotate" it and change rotation
+      // Actually, let's think of it differently:
+      // baseMask is the pipe shape. rotation determines how it's placed.
+      // In the solution, rotation=0 means baseMask == actual connections.
+      // When scrambled, rotation=R means actual = rotate(baseMask, R)
+      cell.rotation = scramble;
+    }
+  }
+}
+
+function getSourceRow() { return Math.floor(rows/2); }
+
+// ==================== WATER FLOW ====================
+function computeWaterFlow() {
+  waterCells = new Set();
+  let srcRow = getSourceRow();
+  // BFS from source
+  let queue = [[srcRow, 0]];
+  let visitKey = (r,c) => r*100+c;
+  let visited = new Set();
+  visited.add(visitKey(srcRow, 0));
+  waterCells.add(visitKey(srcRow, 0));
+
+  // Check: source cell must have LEFT connection (external)
+  let srcCell = grid[srcRow][0];
+  let srcActual = getActualConnections(srcCell);
+  if (!(srcActual & LEFT)) {
+    waterCells.clear();
+    return;
+  }
+
+  while (queue.length > 0) {
+    let [r, c] = queue.shift();
+    let actual = getActualConnections(grid[r][c]);
+    for (let d of DIRS) {
+      if (!(actual & d)) continue;
+      let [dr, dc] = DIR_DR[d];
+      let nr = r+dr, nc = c+dc;
+      if (nr<0||nr>=rows||nc<0||nc>=cols) continue;
+      let nk = visitKey(nr, nc);
+      if (visited.has(nk)) continue;
+      let nActual = getActualConnections(grid[nr][nc]);
+      if (nActual & OPPOSITE[d]) {
+        visited.add(nk);
+        waterCells.add(nk);
+        queue.push([nr, nc]);
+      }
+    }
+  }
+}
+
+function checkWin() {
+  let snkRow = getSourceRow();
+  let snkCell = grid[snkRow][cols-1];
+  let actual = getActualConnections(snkCell);
+  if (!(actual & RIGHT)) return false;
+  let key = snkRow * 100 + (cols-1);
+  return waterCells.has(key);
+}
+
+// ==================== DRAWING ====================
+function getPipeColor(r, c) {
+  let key = r*100+c;
+  if (waterCells.has(key)) return { pipe: '#00aaff', glow: 'rgba(0,170,255,0.3)', water: true };
+  return { pipe: '#4a5568', glow: 'rgba(74,85,104,0.1)', water: false };
+}
+
+function drawPipe(r, c) {
+  let cell = grid[r][c];
+  let x = c * cellSize;
+  let y = r * cellSize;
+  let cx = x + cellSize/2;
+  let cy = y + cellSize/2;
+  let actual = getActualConnections(cell);
+  let colors = getPipeColor(r, c);
+  let pw = cellSize * 0.22; // pipe width
+  let key = `${r},${c}`;
+
+  // Rotation animation
+  let animRot = 0;
+  if (rotationAnims[key]) {
+    animRot = rotationAnims[key].progress;
+  }
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(animRot);
+  ctx.translate(-cx, -cy);
+
+  // Cell background
+  ctx.fillStyle = colors.water ? 'rgba(0,100,200,0.08)' : 'rgba(30,40,60,0.3)';
+  ctx.fillRect(x+1, y+1, cellSize-2, cellSize-2);
+
+  // Hint glow
+  if (cell.hintGlow > 0) {
+    ctx.fillStyle = `rgba(255,215,0,${cell.hintGlow * 0.3})`;
+    ctx.fillRect(x+1, y+1, cellSize-2, cellSize-2);
+    cell.hintGlow = Math.max(0, cell.hintGlow - 0.01);
+  }
+
+  // Draw pipe center circle
+  if (countBits(actual) > 0) {
+    // Glow effect for water
+    if (colors.water) {
+      ctx.shadowColor = '#00aaff';
+      ctx.shadowBlur = 8 + Math.sin(waterAnimPhase + r + c) * 3;
+    }
+
+    // Center hub
+    ctx.fillStyle = colors.pipe;
+    ctx.beginPath();
+    ctx.arc(cx, cy, pw * 0.7, 0, Math.PI*2);
+    ctx.fill();
+
+    // Pipe segments
+    if (actual & TOP) {
+      ctx.fillStyle = colors.pipe;
+      ctx.beginPath();
+      ctx.roundRect(cx - pw/2, y, pw, cellSize/2, [pw*0.3, pw*0.3, 0, 0]);
+      ctx.fill();
+    }
+    if (actual & BOTTOM) {
+      ctx.fillStyle = colors.pipe;
+      ctx.beginPath();
+      ctx.roundRect(cx - pw/2, cy, pw, cellSize/2, [0, 0, pw*0.3, pw*0.3]);
+      ctx.fill();
+    }
+    if (actual & LEFT) {
+      ctx.fillStyle = colors.pipe;
+      ctx.beginPath();
+      ctx.roundRect(x, cy - pw/2, cellSize/2, pw, [pw*0.3, 0, 0, pw*0.3]);
+      ctx.fill();
+    }
+    if (actual & RIGHT) {
+      ctx.fillStyle = colors.pipe;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy - pw/2, cellSize/2, pw, [0, pw*0.3, pw*0.3, 0]);
+      ctx.fill();
+    }
+
+    // Pipe highlight (3D effect)
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 0.15;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    if (actual & TOP) { ctx.beginPath(); ctx.moveTo(cx-pw/4, y+2); ctx.lineTo(cx-pw/4, cy); ctx.stroke(); }
+    if (actual & BOTTOM) { ctx.beginPath(); ctx.moveTo(cx-pw/4, cy); ctx.lineTo(cx-pw/4, y+cellSize-2); ctx.stroke(); }
+    if (actual & LEFT) { ctx.beginPath(); ctx.moveTo(x+2, cy-pw/4); ctx.lineTo(cx, cy-pw/4); ctx.stroke(); }
+    if (actual & RIGHT) { ctx.beginPath(); ctx.moveTo(cx, cy-pw/4); ctx.lineTo(x+cellSize-2, cy-pw/4); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+
+    // Water flow particles
+    if (colors.water) {
+      ctx.fillStyle = `rgba(100,200,255,${0.3 + Math.sin(waterAnimPhase*2+r*3+c*7)*0.2})`;
+      let px = cx + Math.sin(waterAnimPhase + r*5 + c*3) * pw * 0.2;
+      let py = cy + Math.cos(waterAnimPhase + r*3 + c*5) * pw * 0.2;
+      ctx.beginPath();
+      ctx.arc(px, py, pw*0.15, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+  }
+
+  // Source / Sink markers
+  if (cell.isSource) {
+    ctx.fillStyle = '#00ff88';
+    ctx.shadowColor = '#00ff88';
+    ctx.shadowBlur = 10;
+    ctx.font = `${cellSize*0.35}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('💧', cx, cy);
+    ctx.shadowBlur = 0;
+  }
+  if (cell.isSink) {
+    ctx.fillStyle = '#ff4444';
+    ctx.shadowColor = '#ff4444';
+    ctx.shadowBlur = 10;
+    ctx.font = `${cellSize*0.35}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🏠', cx, cy);
+    ctx.shadowBlur = 0;
+  }
+
+  ctx.restore();
+
+  // Hover effect
+  if (hoverCell && hoverCell[0] === r && hoverCell[1] === c && !solved) {
+    ctx.strokeStyle = 'rgba(0,212,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x+2, y+2, cellSize-4, cellSize-4);
+  }
+}
+
+function drawExternalPipes() {
+  let srcRow = getSourceRow();
+  let pw = cellSize * 0.22;
+  let srcY = srcRow * cellSize + cellSize/2;
+
+  // Source external pipe (left side)
+  let srcActual = getActualConnections(grid[srcRow][0]);
+  let srcConnected = (srcActual & LEFT) && waterCells.has(srcRow*100+0);
+  ctx.fillStyle = srcConnected ? '#00aaff' : '#4a5568';
+  if (srcConnected) { ctx.shadowColor = '#00aaff'; ctx.shadowBlur = 8; }
+  ctx.fillRect(-15, srcY - pw/2, 18, pw);
+  ctx.shadowBlur = 0;
+
+  // Source arrow
+  ctx.fillStyle = '#00ff88';
+  ctx.font = '16px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('▶', -8, srcY - pw - 2);
+
+  // Sink external pipe (right side)
+  let snkActual = getActualConnections(grid[srcRow][cols-1]);
+  let snkConnected = (snkActual & RIGHT) && waterCells.has(srcRow*100+(cols-1));
+  ctx.fillStyle = snkConnected ? '#00aaff' : '#4a5568';
+  if (snkConnected) { ctx.shadowColor = '#00aaff'; ctx.shadowBlur = 8; }
+  ctx.fillRect(cols*cellSize - 3, srcY - pw/2, 18, pw);
+  ctx.shadowBlur = 0;
+
+  if (snkConnected) {
+    ctx.fillStyle = '#ff4444';
+    ctx.font = '16px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('✓', cols*cellSize + 8, srcY - pw - 2);
+  }
+}
+
+function drawGrid() {
+  // Grid lines
+  ctx.strokeStyle = 'rgba(42,58,90,0.3)';
+  ctx.lineWidth = 1;
+  for (let r = 0; r <= rows; r++) {
+    ctx.beginPath(); ctx.moveTo(0, r*cellSize); ctx.lineTo(cols*cellSize, r*cellSize); ctx.stroke();
+  }
+  for (let c = 0; c <= cols; c++) {
+    ctx.beginPath(); ctx.moveTo(c*cellSize, 0); ctx.lineTo(c*cellSize, rows*cellSize); ctx.stroke();
+  }
+}
+
+function drawFlowDirection() {
+  let srcRow = getSourceRow();
+  let visitKey = (r,c) => r*100+c;
+
+  // BFS找到从水源到出口的路径
+  let queue = [{r: srcRow, c: 0, path: [{r: srcRow, c: 0}]}];
+  let visited = new Set();
+  visited.add(visitKey(srcRow, 0));
+  let finalPath = null;
+
+  while (queue.length > 0 && !finalPath) {
+    let {r, c, path} = queue.shift();
+    if (r === srcRow && c === cols-1) {
+      finalPath = path;
+      break;
+    }
+    let actual = getActualConnections(grid[r][c]);
+    for (let d of DIRS) {
+      if (!(actual & d)) continue;
+      let [dr, dc] = DIR_DR[d];
+      let nr = r+dr, nc = c+dc;
+      if (nr<0||nr>=rows||nc<0||nc>=cols) continue;
+      let nk = visitKey(nr, nc);
+      if (!waterCells.has(nk) || visited.has(nk)) continue;
+      visited.add(nk);
+      queue.push({r:nr, c:nc, path: [...path, {r:nr, c:nc}]});
+    }
+  }
+
+  if (!finalPath) return;
+
+  // 路径发光背景
+  for (let i = 0; i < finalPath.length; i++) {
+    let p = finalPath[i];
+    let px = p.c * cellSize;
+    let py = p.r * cellSize;
+    ctx.fillStyle = 'rgba(0,255,136,0.08)';
+    ctx.shadowColor = '#00ff88';
+    ctx.shadowBlur = 20;
+    ctx.fillRect(px+1, py+1, cellSize-2, cellSize-2);
+    ctx.shadowBlur = 0;
+  }
+
+  // 沿路径绘制大号方向箭头（发光动画）
+  let arrowSize = cellSize * 0.4;
+  let pulse = 0.7 + 0.3 * Math.sin(waterAnimPhase * 3);
+  for (let i = 0; i < finalPath.length - 1; i++) {
+    let curr = finalPath[i];
+    let next = finalPath[i+1];
+    let cx = curr.c * cellSize + cellSize/2;
+    let cy = curr.r * cellSize + cellSize/2;
+    let dx = next.c - curr.c;
+    let dy = next.r - curr.r;
+    let angle = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    // 箭头光晕（脉冲呼吸）
+    ctx.shadowColor = '#00ff88';
+    ctx.shadowBlur = 15 * pulse;
+
+    // 箭头主体（半透明填充 + 实线描边）
+    ctx.fillStyle = `rgba(0,255,136,${0.6 * pulse})`;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(arrowSize * 0.7, 0);
+    ctx.lineTo(-arrowSize * 0.5, -arrowSize * 0.5);
+    ctx.lineTo(-arrowSize * 0.3, 0);
+    ctx.lineTo(-arrowSize * 0.5, arrowSize * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 在管道中间加一个小圆点
+    ctx.fillStyle = 'rgba(0,255,136,0.9)';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, arrowSize * 0.12, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  // 水源和出口标签加强（大字号 + 发光）
+  let midY = srcRow * cellSize + cellSize/2;
+  ctx.save();
+  ctx.font = `bold ${cellSize*0.3}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#00ff88';
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = '#00ff88';
+  ctx.fillText('💧 水源 →', -5, midY - cellSize*0.2);
+  ctx.shadowColor = '#ff4444';
+  ctx.fillStyle = '#ff4444';
+  ctx.shadowBlur = 20;
+  ctx.fillText('→ 🏠 出口', cols*cellSize + 5, midY - cellSize*0.2);
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // 顶部大提示文字
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,255,136,0.6)';
+  ctx.font = `bold ${cellSize*0.25}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.shadowColor = '#00ff88';
+  ctx.shadowBlur = 15;
+  ctx.fillText('💧 水流方向：从左→右', cols*cellSize/2, 4);
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+function drawCelebration() {
+  celebrationParticles.forEach((p, i) => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.15;
+    p.life -= 0.01;
+    if (p.life <= 0) { celebrationParticles.splice(i, 1); return; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function render() {
+  let totalW = cols * cellSize;
+  let totalH = rows * cellSize;
+
+  canvas.width = totalW;
+  canvas.height = totalH;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, totalW, totalH);
+
+  drawGrid();
+
+  // Draw all pipes
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      drawPipe(r, c);
+    }
+  }
+
+  drawExternalPipes();
+  if (drawFlowArrows && solved) drawFlowDirection();
+  drawCelebration();
+
+  waterAnimPhase += 0.03;
+
+  // Update rotation animations
+  for (let key in rotationAnims) {
+    let a = rotationAnims[key];
+    a.progress *= 0.85;
+    if (Math.abs(a.progress) < 0.01) {
+      delete rotationAnims[key];
+    }
+  }
+
+  requestAnimationFrame(render);
+}
+
+// ==================== INTERACTION ====================
+canvas.addEventListener('click', (e) => {
+  if (solved) return;
+  let rect = canvas.getBoundingClientRect();
+  let scale = canvas.width / rect.width;
+  let mx = (e.clientX - rect.left) * scale;
+  let my = (e.clientY - rect.top) * scale;
+  let c = Math.floor(mx / cellSize);
+  let r = Math.floor(my / cellSize);
+  if (r<0||r>=rows||c<0||c>=cols) return;
+
+  rotatePipe(r, c, true);
+});
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (solved) return;
+  let rect = canvas.getBoundingClientRect();
+  let scale = canvas.width / rect.width;
+  let mx = (e.clientX - rect.left) * scale;
+  let my = (e.clientY - rect.top) * scale;
+  let c = Math.floor(mx / cellSize);
+  let r = Math.floor(my / cellSize);
+  if (r<0||r>=rows||c<0||c>=cols) return;
+  rotatePipeReverse(r, c);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  let rect = canvas.getBoundingClientRect();
+  let scale = canvas.width / rect.width;
+  let mx = (e.clientX - rect.left) * scale;
+  let my = (e.clientY - rect.top) * scale;
+  let c = Math.floor(mx / cellSize);
+  let r = Math.floor(my / cellSize);
+  if (r>=0&&r<rows&&c>=0&&c<cols) {
+    hoverCell = [r, c];
+  } else {
+    hoverCell = null;
+  }
+});
+
+canvas.addEventListener('mouseleave', () => { hoverCell = null; });
+
+function rotatePipe(r, c, record) {
+  let cell = grid[r][c];
+  let key = `${r},${c}`;
+  if (record) {
+    moveHistory.push({r, c, dir: 1});
+    moves++;
+    updateStats();
+  }
+  cell.rotation = (cell.rotation + 1) % 4;
+  rotationAnims[key] = { progress: -Math.PI/2 };
+  playSound('rotate');
+  computeWaterFlow();
+  updateProgress();
+
+  if (checkWin()) {
+    onWin();
+  }
+}
+
+function rotatePipeReverse(r, c) {
+  let cell = grid[r][c];
+  let key = `${r},${c}`;
+  moveHistory.push({r, c, dir: -1});
+  moves++;
+  updateStats();
+  cell.rotation = (cell.rotation + 3) % 4;
+  rotationAnims[key] = { progress: Math.PI/2 };
+  playSound('rotate');
+  computeWaterFlow();
+  updateProgress();
+  if (checkWin()) onWin();
+}
+
+// ==================== GAME LOGIC ====================
+function newGame() {
+  rows = DIFFICULTIES[difficulty].rows;
+  cols = DIFFICULTIES[difficulty].cols;
+
+  // Adjust cell size based on screen
+  let maxW = Math.min(window.innerWidth - 60, 1200);
+  let maxH = Math.min(window.innerHeight - 300, 800);
+  cellSize = Math.floor(Math.min(maxW / cols, maxH / rows, 95));
+  cellSize = Math.max(cellSize, 35);
+
+  generatePuzzle();
+  moves = 0;
+  solved = false;
+  moveHistory = [];
+  hints = 3;
+  rotationAnims = {};
+  celebrationParticles = [];
+  drawFlowArrows = false;
+
+  computeWaterFlow();
+  updateStats();
+  updateProgress();
+  startTimer();
+  closeModal();
+
+  document.getElementById('hintCount').textContent = hints;
+}
+
+function resetPuzzle() {
+  if (solved) return;
+  // Re-scramble
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      grid[r][c].rotation = Math.floor(Math.random()*4);
+    }
+  }
+  moves = 0;
+  moveHistory = [];
+  computeWaterFlow();
+  updateStats();
+  updateProgress();
+  startTimer();
+}
+
+function undoMove() {
+  if (solved || moveHistory.length === 0) return;
+  let last = moveHistory.pop();
+  let cell = grid[last.r][last.c];
+  let key = `${last.r},${last.c}`;
+  if (last.dir === 1) {
+    cell.rotation = (cell.rotation + 3) % 4;
+    rotationAnims[key] = { progress: Math.PI/2 };
+  } else {
+    cell.rotation = (cell.rotation + 1) % 4;
+    rotationAnims[key] = { progress: -Math.PI/2 };
+  }
+  moves = Math.max(0, moves - 1);
+  computeWaterFlow();
+  updateStats();
+  updateProgress();
+}
+
+function useHint() {
+  if (solved) return;
+
+  // Find a wrong cell and fix it
+  let wrongCells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c].rotation !== 0) {
+        wrongCells.push([r, c]);
+      }
+    }
+  }
+  if (wrongCells.length === 0) return;
+
+  let [r, c] = wrongCells[Math.floor(Math.random()*wrongCells.length)];
+  grid[r][c].rotation = 0;
+  grid[r][c].hintGlow = 1;
+  let key = `${r},${c}`;
+  rotationAnims[key] = { progress: -Math.PI/4 };
+  hints--;
+  document.getElementById('hintCount').textContent = hints;
+  playSound('hint');
+
+  computeWaterFlow();
+  updateProgress();
+  if (checkWin()) onWin();
+}
+
+function autoSolve() {
+  if (solved) return;
+
+  let idx = 0;
+  let cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c].rotation !== 0) cells.push([r,c]);
+    }
+  }
+
+  // Shuffle for visual effect
+  for (let i = cells.length-1; i>0; i--) {
+    let j = Math.floor(Math.random()*(i+1));
+    [cells[i],cells[j]] = [cells[j],cells[i]];
+  }
+
+  function solveNext() {
+    if (idx >= cells.length) {
+      // 所有水管已修正完毕，等待点击展示最终水流
+      canvas.style.cursor = 'pointer';
+      canvas.title = '点击展示水流方向';
+      let clickCount = 0;
+      let finalHandler = function(e) {
+        clickCount++;
+        if (clickCount === 1) {
+          // 第一次点击：显示水流和方向箭头
+          computeWaterFlow();
+          updateProgress();
+          if (checkWin()) {
+            drawFlowArrows = true;
+            canvas.title = '点击结束';
+          }
+        } else {
+          // 第二次点击：弹出通关弹窗
+          canvas.removeEventListener('click', finalHandler);
+          canvas.style.cursor = 'default';
+          canvas.title = '';
+          onWin();
+        }
+      };
+      canvas.addEventListener('click', finalHandler);
+      return;
+    }
+    let [r,c] = cells[idx];
+    grid[r][c].rotation = 0;
+    grid[r][c].hintGlow = 1;
+    let key = `${r},${c}`;
+    rotationAnims[key] = { progress: -Math.PI/2 };
+    playSound('rotate');
+    computeWaterFlow();
+    updateProgress();
+    idx++;
+    setTimeout(solveNext, 250);
+  }
+  solveNext();
+  hints = 0;
+  document.getElementById('hintCount').textContent = 0;
+}
+
+function onWin() {
+  solved = true;
+  clearInterval(timerInterval);
+  playSound('win');
+  // 向平台提交成绩（提交累计总分）
+  if(_gameId && _userId){
+    window.parent.postMessage({type:'spclaw_score', gameId:_gameId, score:totalScore}, '*');
+  }
+
+  // Celebration particles
+  for (let i = 0; i < 80; i++) {
+    celebrationParticles.push({
+      x: canvas.width/2 + (Math.random()-0.5)*canvas.width*0.5,
+      y: canvas.height/2,
+      vx: (Math.random()-0.5)*8,
+      vy: -Math.random()*8 - 2,
+      r: Math.random()*4+1,
+      life: 1,
+      color: ['#00d4ff','#00ff88','#ffd700','#ff6600','#ff44aa','#aa66ff'][Math.floor(Math.random()*6)]
+    });
+  }
+
+  // Calculate score
+  let timeBonus = Math.max(0, 300 - elapsed) * 10;
+  let moveBonus = Math.max(0, 500 - moves * 5);
+  let diffBonus = (difficulty + 1) * 200;
+  let hintPenalty = (3 - hints) * 100;
+  let levelScore = timeBonus + moveBonus + diffBonus - hintPenalty;
+  levelScore = Math.max(levelScore, 50);
+  totalScore += levelScore;
+
+  // Stars
+  let stars = 1;
+  if (moves < rows * cols * 2 && elapsed < 120) stars = 3;
+  else if (moves < rows * cols * 3 && elapsed < 180) stars = 2;
+
+  let starStr = '⭐'.repeat(stars) + '☆'.repeat(3-stars);
+
+  setTimeout(() => {
+    document.getElementById('winStars').textContent = starStr;
+    document.getElementById('winDetail').innerHTML =
+      `时间: ${formatTime(elapsed)} | 步数: ${moves}<br>` +
+      `时间奖励: +${timeBonus} | 步数奖励: +${moveBonus}<br>` +
+      `难度奖励: +${diffBonus} | 提示扣分: -${hintPenalty}<br>` +
+      `<strong style="color:#ffd700;font-size:1.2em">本关得分: ${levelScore}</strong>`;
+    document.getElementById('winTitle').textContent =
+      stars === 3 ? '🏆 完美通关！' : stars === 2 ? '🎉 出色完成！' : '✅ 成功过关！';
+    document.getElementById('winMsg').textContent =
+      stars === 3 ? '太厉害了，满星通关！' : stars === 2 ? '表现不错，继续加油！' : '过关了，试试更快完成吧！';
+    document.getElementById('winModal').classList.add('show');
+  }, 800);
+
+  updateStats();
+}
+
+function nextLevel() {
+  level++;
+  // Increase difficulty every few levels
+  if (level % 3 === 0 && difficulty < DIFFICULTIES.length - 1) {
+    difficulty++;
+    updateDiffButtons();
+  }
+  newGame();
+}
+
+function closeModal() {
+  document.getElementById('winModal').classList.remove('show');
+}
+
+// ==================== UI UPDATES ====================
+function updateStats() {
+  document.getElementById('levelVal').textContent = level;
+  document.getElementById('movesVal').textContent = moves;
+  document.getElementById('scoreVal').textContent = totalScore;
+}
+
+function updateProgress() {
+  let total = rows * cols;
+  let connected = waterCells.size;
+  let pct = Math.round(connected / total * 100);
+  document.getElementById('connVal').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerStart = Date.now();
+  elapsed = 0;
+  timerInterval = setInterval(() => {
+    if (!solved) {
+      elapsed = Math.floor((Date.now() - timerStart) / 1000);
+      document.getElementById('timeVal').textContent = formatTime(elapsed);
+    }
+  }, 200);
+}
+
+function formatTime(s) {
+  let m = Math.floor(s/60);
+  let sec = s % 60;
+  return `${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
+}
+
+function setDifficulty(d) {
+  difficulty = d;
+  updateDiffButtons();
+  level = 1;
+  totalScore = 0;
+  newGame();
+}
+
+function updateDiffButtons() {
+  document.querySelectorAll('.diff-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === difficulty);
+  });
+}
+
+// ==================== INIT ====================
+// roundRect polyfill
+if (!ctx.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,radii) {
+    if (!Array.isArray(radii)) radii = [radii,radii,radii,radii];
+    let [tl,tr,br,bl] = radii.map(r => Math.min(r, w/2, h/2));
+    this.moveTo(x+tl, y);
+    this.lineTo(x+w-tr, y);
+    this.quadraticCurveTo(x+w,y,x+w,y+tr);
+    this.lineTo(x+w, y+h-br);
+    this.quadraticCurveTo(x+w,y+h,x+w-br,y+h);
+    this.lineTo(x+bl, y+h);
+    this.quadraticCurveTo(x,y+h,x,y+h-bl);
+    this.lineTo(x, y+tl);
+    this.quadraticCurveTo(x,y,x+tl,y);
+    this.closePath();
+  };
+}
+
+newGame();
+render();
+</script>
+</body>
+</html>

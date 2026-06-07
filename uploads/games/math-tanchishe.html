@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学蛇大冒险</title>
+<style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 900px;
+            height: 600px;
+            background-color: rgba(0, 0, 0, 0.85);
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 游戏头部 */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: linear-gradient(to right, #2c3e50, #3498db);
+            color: white;
+            border-bottom: 3px solid #f1c40f;
+        }
+
+        .game-title {
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+        }
+
+        .game-title .watermark {
+            font-size: 18px;
+            color: rgba(255,255,255,0.5);
+            margin-left: 14px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            text-shadow: 0 0 6px rgba(255,255,255,0.2);
+        }
+
+        .game-title span {
+            color: #f1c40f;
+            margin-right: 10px;
+            font-size: 32px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            background: rgba(0,0,0,0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        /* 游戏主区域 */
+        .game-main {
+            display: flex;
+            height: calc(100% - 65px);
+        }
+
+        .game-board {
+            flex: 3;
+            position: relative;
+            background: radial-gradient(circle, #2ecc71 0%, #27ae60 100%);
+            overflow: hidden;
+        }
+
+        /* 网格背景 */
+        .grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            z-index: 1;
+        }
+
+        .game-board canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            flex: 1;
+            background: #34495e;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            border-left: 3px solid #f1c40f;
+        }
+
+        .sidebar-section {
+            margin-bottom: 20px;
+        }
+
+        .sidebar-title {
+            font-size: 18px;
+            color: #f1c40f;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 5px;
+        }
+
+        /* 道具栏 */
+        .power-ups {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .power-up {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .power-up:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .power-up-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .power-up-name {
+            font-size: 12px;
+            color: #ecf0f1;
+        }
+
+        .power-up-count {
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: inline-block;
+            line-height: 20px;
+            font-size: 12px;
+            position: absolute;
+            top: -5px;
+            right: -5px;
+        }
+
+        /* 成就展示 */
+        .achievements {
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .achievement {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            color: #bdc3c7;
+        }
+
+        .achievement-icon {
+            font-size: 18px;
+            margin-right: 10px;
+        }
+
+        .achievement-name {
+            flex: 1;
+            color: white;
+        }
+
+        /* 题目弹窗 */
+        .question-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 100;
+            display: none;
+            overflow: hidden;
+            animation: modalPop 0.3s ease-out;
+        }
+
+        @keyframes modalPop {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .question-header {
+            background: linear-gradient(to right, #3498db, #2980b9);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 20px;
+        }
+
+        .question-body {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .question-text {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .answer-input {
+            width: 150px;
+            padding: 10px;
+            font-size: 18px;
+            border: 2px solid #3498db;
+            border-radius: 10px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .answer-input:focus {
+            border-color: #f1c40f;
+        }
+
+        .question-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #d35400;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #27ae60;
+            transform: translateY(-2px);
+        }
+
+        /* 开始/结束画面 */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            color: white;
+        }
+
+        .overlay-title {
+            font-size: 40px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #f1c40f;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .overlay-subtitle {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #bdc3c7;
+        }
+
+        .overlay-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .overlay-btn {
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .play-btn {
+            background: #2ecc71;
+            color: white;
+            border: none;
+        }
+
+        .play-btn:hover {
+            background: #27ae60;
+            transform: translateY(-3px);
+        }
+
+        .help-btn {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+        }
+
+        .help-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* 游戏状态指示 */
+        .level-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            z-index: 10;
+            font-weight: bold;
+        }
+
+        .key-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            z-index: 10;
+            font-weight: bold;
+            display: none;
+        }
+
+        /* 键盘提示 */
+        .controls-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.5);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 10px;
+            z-index: 10;
+            font-size: 14px;
+        }
+
+        /* 排行榜 */
+        .leaderboard {
+            margin-top: 20px;
+        }
+
+        .leaderboard-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: #ecf0f1;
+            font-size: 14px;
+        }
+
+        .leaderboard-item:nth-child(1) {
+            color: #f1c40f;
+            font-weight: bold;
+        }
+
+        .leaderboard-item:nth-child(2) {
+            color: #bdc3c7;
+        }
+
+        .leaderboard-item:nth-child(3) {
+            color: #e67e22;
+        }
+
+        /* 粒子效果 */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* 游戏结束画面 */
+        .game-over {
+            text-align: center;
+        }
+
+        .final-score {
+            font-size: 60px;
+            color: #f1c40f;
+            margin: 20px 0;
+        }
+
+        .final-level {
+            font-size: 24px;
+            color: #bdc3c7;
+            margin-bottom: 30px;
+        }
+
+        /* 移动端控制 */
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 10;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 50px);
+            grid-template-rows: repeat(3, 50px);
+            gap: 5px;
+        }
+
+        .dpad-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background: rgba(255,255,255,0.4);
+        }
+
+        @media (max-width: 900px) {
+            .game-container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .game-main {
+                flex-direction: column;
+            }
+
+            .game-board {
+                height: 60%;
+            }
+
+            .sidebar {
+                height: 40%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                border-left: none;
+                border-top: 3px solid #f1c40f;
+            }
+
+            .sidebar-section {
+                flex: 1;
+                min-width: 200px;
+            }
+
+            .mobile-controls {
+                display: block;
+            }
+        }
+</style>
+</head>
+<body>
+<div class="game-container">
+<!-- 游戏头部 -->
+<div class="game-header">
+<div class="game-title">
+<span>🐍</span> 数学蛇大冒险
+<span class="watermark">SPCLAW</span>
+</div>
+<div class="stats">
+<div class="stat" id="score-display">分数: 0</div>
+<div class="stat" id="combo-display">🔥 连击: x1</div>
+<div class="stat" id="level-display">⭐ 第1关</div>
+<div class="stat" id="timer-display">⏱️ 00:00</div>
+</div>
+</div>
+
+<!-- 游戏主体 -->
+<div class="game-main">
+<!-- 游戏区域 -->
+<div class="game-board">
+<div class="grid"></div>
+<canvas id="game-canvas" tabindex="0"></canvas>
+<div class="level-indicator" id="level-indicator">第1关: 森林迷宫</div>
+<div class="key-indicator" id="key-indicator">🔑 x0</div>
+<div class="controls-hint">使用方向键控制蛇移动</div>
+
+<!-- 移动端控制 -->
+<div class="mobile-controls">
+<div class="dpad">
+<div class="dpad-btn"></div>
+<div class="dpad-btn" id="up-btn">↑</div>
+<div class="dpad-btn"></div>
+<div class="dpad-btn" id="left-btn">←</div>
+<div class="dpad-btn"></div>
+<div class="dpad-btn" id="right-btn">→</div>
+<div class="dpad-btn"></div>
+<div class="dpad-btn" id="down-btn">↓</div>
+<div class="dpad-btn"></div>
+</div>
+</div>
+</div>
+
+<!-- 侧边栏 -->
+<div class="sidebar">
+<!-- 道具栏 -->
+<div class="sidebar-section">
+<div class="sidebar-title">🎯 道具</div>
+<div class="power-ups">
+<div class="power-up" id="power-magnet" onclick="usePowerUp('magnet')">
+<div class="power-up-icon">🧲</div>
+<div class="power-up-name">磁铁</div>
+<span class="power-up-count" id="count-magnet">2</span>
+</div>
+<div class="power-up" id="power-speed" onclick="usePowerUp('speed')">
+<div class="power-up-icon">👟</div>
+<div class="power-up-name">加速鞋</div>
+<span class="power-up-count" id="count-speed">1</span>
+</div>
+<div class="power-up" id="power-shield" onclick="usePowerUp('shield')">
+<div class="power-up-icon">🛡️</div>
+<div class="power-up-name">护盾</div>
+<span class="power-up-count" id="count-shield">1</span>
+</div>
+<div class="power-up" id="power-freeze" onclick="usePowerUp('freeze')">
+<div class="power-up-icon">❄️</div>
+<div class="power-up-name">时间冻结</div>
+<span class="power-up-count" id="count-freeze">1</span>
+</div>
+</div>
+</div>
+
+<!-- 成就 -->
+<div class="sidebar-section">
+<div class="sidebar-title">🏆 成就</div>
+<div class="achievements" id="achievements-list">
+<div class="achievement">
+<div class="achievement-icon">🌟</div>
+<div class="achievement-name">数学新星</div>
+</div>
+<div class="achievement">
+<div class="achievement-icon">🔥</div>
+<div class="achievement-name">连击大师</div>
+</div>
+<div class="achievement">
+<div class="achievement-icon">💎</div>
+<div class="achievement-name">完美通关</div>
+</div>
+</div>
+</div>
+
+<!-- 排行榜 -->
+<div class="sidebar-section">
+<div class="sidebar-title">📈 排行榜</div>
+<div class="leaderboard-list" id="leaderboard-list">
+<!-- 动态生成 -->
+</div>
+</div>
+</div>
+</div>
+
+<!-- 数学题弹窗 -->
+<div class="question-modal" id="question-modal">
+<div class="question-header">🧮 数学挑战</div>
+<div class="question-body">
+<div class="question-text" id="question-text">7 + 8 = ?</div>
+<input type="number" class="answer-input" id="answer-input" placeholder="输入答案">
+<div class="question-buttons">
+<button class="btn btn-primary" onclick="submitAnswer()">确定</button>
+<button class="btn btn-warning" onclick="skipQuestion()">跳过 (-50分)</button>
+</div>
+<div id="timer-bar" style="margin-top: 15px; height: 5px; background: #ecf0f1; border-radius: 5px; overflow: hidden;">
+<div id="timer-progress" style="height: 100%; width: 100%; background: #3498db; transition: width 0.1s linear;"></div>
+</div>
+<div id="timer-text" style="margin-top: 5px; font-size: 12px; color: #7f8c8d;">15秒</div>
+</div>
+</div>
+
+<!-- 开始画面 -->
+<div class="overlay" id="start-screen">
+<div class="overlay-title">🐍 数学蛇大冒险</div>
+<div class="overlay-subtitle">吃苹果、答对题、寻找钥匙、逃出门！</div>
+<div class="overlay-buttons">
+<button class="overlay-btn play-btn" onclick="startGame()">🎮 开始游戏</button>
+<button class="overlay-btn help-btn" onclick="showHelp()">❓ 游戏帮助</button>
+</div>
+</div>
+
+<!-- 游戏结束画面 -->
+<div class="overlay game-over" id="game-over-screen" style="display: none;">
+<div class="overlay-title">游戏结束</div>
+<div class="final-score" id="final-score">0</div>
+<div class="final-level">最终关卡: 第<span id="final-level">1</span>关</div>
+<div class="overlay-buttons">
+<button class="overlay-btn play-btn" onclick="restartGame()">🔄 重新开始</button>
+<button class="overlay-btn help-btn" onclick="returnToMenu()">🏠 返回菜单</button>
+</div>
+</div>
+
+<!-- 帮助画面 -->
+<div class="overlay" id="help-screen" style="display: none;">
+<div class="overlay-title">游戏帮助</div>
+<div class="overlay-subtitle" style="text-align: left; max-width: 500px; line-height: 1.6;">
+                1. 使用方向键控制蛇移动<br>
+                2. 吃到苹果会弹出数学题<br>
+                3. 答对得分并成长，答错失去一节<br>
+                4. 收集5个苹果后会出现钥匙<br>
+                5. 找到钥匙后寻找门出口<br>
+                6. 使用道具获得特殊能力<br>
+                7. 连续答对可获得连击加成<br>
+                8. 每关难度逐渐提升
+</div>
+<div class="overlay-buttons" style="margin-top: 30px;">
+<button class="overlay-btn play-btn" onclick="hideHelp()">👍 知道了</button>
+</div>
+</div>
+</div>
+
+<script>
+        // 游戏配置
+        const config = {
+            gridSize: 20,
+            initialSpeed: 220,
+            speedIncrease: 5,
+            applePoints: 10,
+            comboMultiplier: 1.5,
+            skipPenalty: 50,
+            levelApples: 5,
+            levels: [
+                { name: '森林迷宫', color: '#2ecc71', apples: 5 },
+                { name: '雪山滑道', color: '#3498db', apples: 7 },
+                { name: '沙漠遗迹', color: '#e67e22', apples: 9 },
+                { name: '太空漂浮', color: '#9b59b6', apples: 12 },
+                { name: 'Boss关卡', color: '#e74c3c', apples: 15 }
+            ]
+        };
+
+        // 平台用户信息（由上层 iframe 通过 postMessage 传递）
+        var _platformUser = null;
+
+        // 监听平台消息
+        window.addEventListener('message', function(e) {
+            if (e.data && e.data.type === 'spclaw_user') {
+                _platformUser = e.data;
+                console.log('平台用户接入:', _platformUser.username, '游戏ID:', _platformUser.gameId);
+            }
+        });
+
+        // 游戏状态
+        let game = {
+            snake: [],
+            direction: 'right',
+            nextDirection: 'right',
+            apples: [],
+            door: null,
+            key: null,
+            score: 0,
+            combo: 1,
+            comboCount: 0,
+            level: 1,
+            applesCollected: 0,
+            keysCollected: 0,
+            totalKeysNeeded: 1,
+            speed: config.initialSpeed,
+            isRunning: false,
+            isPaused: false,
+            lastUpdate: 0,
+            timer: 0,
+            powerUps: {
+                magnet: 2,
+                speed: 1,
+                shield: 1,
+                freeze: 1
+            },
+            activePowerUps: [],
+            currentQuestion: null,
+            questionTimer: null,
+            questionTimeLeft: 0,
+            particles: []
+        };
+
+        // DOM元素
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const gameBoard = document.querySelector('.game-board');
+
+        // 初始化游戏
+        function initGame() {
+            // 设置画布大小
+            resizeCanvas();
+            setTimeout(resizeCanvas, 50);
+            setTimeout(resizeCanvas, 300);
+            console.log('initGame: canvas=' + canvas.width + 'x' + canvas.height + ' board=' + gameBoard.clientWidth + 'x' + gameBoard.clientHeight);
+
+            // 确保蛇的初始位置在画布范围内
+            var cols = Math.floor(canvas.width / config.gridSize);
+            var rows = Math.floor(canvas.height / config.gridSize);
+            console.log('grid: ' + cols + 'x' + rows);
+
+            // 如果画布太小，蛇需在边界内
+            var startX = Math.min(10, Math.floor(cols / 2) - 2);
+            var startY = Math.min(10, Math.floor(rows / 2) - 2);
+
+            // 初始化蛇
+            game.snake = [
+                {x: startX, y: startY},
+                {x: startX - 1, y: startY},
+                {x: startX - 2, y: startY}
+            ];
+            console.log('snake start: ' + JSON.stringify(game.snake));
+
+            // 生成第一个苹果
+            generateApple();
+
+            // 更新UI
+            updateUI();
+
+            // 开始游戏循环
+            game.isRunning = true;
+            game.lastUpdate = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 调整画布大小
+        function resizeCanvas() {
+            var w = gameBoard.clientWidth;
+            var h = gameBoard.clientHeight;
+            if (w === 0 && gameBoard.parentElement) {
+                w = gameBoard.parentElement.clientWidth || 600;
+            }
+            if (h === 0 && gameBoard.parentElement) {
+                h = gameBoard.parentElement.clientHeight || 400;
+            }
+            if (w === 0) w = 600;
+            if (h === 0) h = 400;
+            canvas.width = Math.max(w, 200);
+            canvas.height = Math.max(h, 200);
+            console.log('resizeCanvas: ' + canvas.width + 'x' + canvas.height + ' (client: ' + gameBoard.clientWidth + 'x' + gameBoard.clientHeight + ')');
+        }
+
+        // 游戏主循环
+        function gameLoop(timestamp) {
+            try {
+                if (!game.isRunning) return;
+
+                if (!game.isPaused) {
+                    // 计算时间差
+                    const deltaTime = timestamp - game.lastUpdate;
+
+                    // 如果达到更新间隔，更新游戏
+                    if (deltaTime >= game.speed) {
+                        updateGame();
+                        game.lastUpdate = timestamp;
+                    }
+                }
+
+                // 绘制游戏
+                drawGame();
+
+                // 继续循环
+                requestAnimationFrame(gameLoop);
+            } catch (err) {
+                console.error('gameLoop ERROR:', err.message, err.stack);
+                // 尝试恢复
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // 更新游戏状态
+        function updateGame() {
+            // 应用方向变化
+            game.direction = game.nextDirection;
+
+            // 计算新头部位置
+            const head = {...game.snake[0]};
+            switch (game.direction) {
+                case 'up': head.y--; break;
+                case 'down': head.y++; break;
+                case 'left': head.x--; break;
+                case 'right': head.x++; break;
+            }
+
+            // 检查边界碰撞
+            if (head.x < 0 || head.x >= canvas.width / config.gridSize || 
+                head.y < 0 || head.y >= canvas.height / config.gridSize) {
+                gameOver();
+                return;
+            }
+
+            // 检查自身碰撞
+            for (let i = 0; i < game.snake.length; i++) {
+                if (head.x === game.snake[i].x && head.y === game.snake[i].y) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            // 添加新头部
+            game.snake.unshift(head);
+
+            // 检查是否吃到苹果
+            let ateApple = false;
+            for (let i = 0; i < game.apples.length; i++) {
+                if (head.x === game.apples[i].x && head.y === game.apples[i].y) {
+                    ateApple = true;
+                    showQuestion(i);
+                    break;
+                }
+            }
+
+            // 检查是否拿到钥匙
+            if (game.key && head.x === game.key.x && head.y === game.key.y) {
+                collectKey();
+            }
+
+            // 检查是否到达门
+            if (game.door && head.x === game.door.x && head.y === game.door.y && game.keysCollected >= game.totalKeysNeeded) {
+                levelComplete();
+            }
+
+            // 如果没有吃到苹果，移除尾部
+            if (!ateApple) {
+                game.snake.pop();
+            }
+
+            // 更新活跃道具效果
+            updatePowerUps();
+
+            // 更新粒子效果
+            updateParticles();
+        }
+
+        // 更新道具效果（每帧调用）
+        function updatePowerUps() {
+            for (var i = game.activePowerUps.length - 1; i >= 0; i--) {
+                var pu = game.activePowerUps[i];
+                pu.duration--;
+                if (pu.duration <= 0) {
+                    game.activePowerUps.splice(i, 1);
+                    if (pu.onExpire) pu.onExpire();
+                }
+            }
+        }
+
+        // 绘制游戏
+        function drawGame() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制网格背景颜色
+            const levelColor = config.levels[game.level - 1].color;
+            ctx.fillStyle = levelColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制网格线（加深以便看清格子）
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= canvas.width; x += config.gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= canvas.height; y += config.gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            // 绘制蛇
+            for (let i = 0; i < game.snake.length; i++) {
+                const segment = game.snake[i];
+                const x = segment.x * config.gridSize;
+                const y = segment.y * config.gridSize;
+
+                // 蛇身渐变颜色
+                const intensity = 1 - (i / game.snake.length) * 0.6;
+                // 深绿色，比背景色深，清晰可见
+                const r = Math.floor(8 + 12 * intensity);
+                const g = Math.floor(55 + 85 * intensity);
+                const b = Math.floor(25 + 40 * intensity);
+
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.fillRect(x + 1, y + 1, config.gridSize - 2, config.gridSize - 2);
+
+                // 蛇头眼睛
+                if (i === 0) {
+                    ctx.fillStyle = 'white';
+                    const eyeSize = 4;
+                    const eyeOffset = 5;
+
+                    let eyeX1, eyeY1, eyeX2, eyeY2;
+                    switch (game.direction) {
+                        case 'up':
+                            eyeX1 = x + eyeOffset;
+                            eyeY1 = y + eyeOffset;
+                            eyeX2 = x + config.gridSize - eyeOffset - eyeSize;
+                            eyeY2 = y + eyeOffset;
+                            break;
+                        case 'down':
+                            eyeX1 = x + eyeOffset;
+                            eyeY1 = y + config.gridSize - eyeOffset - eyeSize;
+                            eyeX2 = x + config.gridSize - eyeOffset - eyeSize;
+                            eyeY2 = y + config.gridSize - eyeOffset - eyeSize;
+                            break;
+                        case 'left':
+                            eyeX1 = x + eyeOffset;
+                            eyeY1 = y + eyeOffset;
+                            eyeX2 = x + eyeOffset;
+                            eyeY2 = y + config.gridSize - eyeOffset - eyeSize;
+                            break;
+                        case 'right':
+                            eyeX1 = x + config.gridSize - eyeOffset - eyeSize;
+                            eyeY1 = y + eyeOffset;
+                            eyeX2 = x + config.gridSize - eyeOffset - eyeSize;
+                            eyeY2 = y + config.gridSize - eyeOffset - eyeSize;
+                            break;
+                    }
+
+                    ctx.fillRect(eyeX1, eyeY1, eyeSize, eyeSize);
+                    ctx.fillRect(eyeX2, eyeY2, eyeSize, eyeSize);
+
+                    // 虹膜
+                    ctx.fillStyle = '#2c3e50';
+                    ctx.fillRect(eyeX1 + 1, eyeY1 + 1, 2, 2);
+                    ctx.fillRect(eyeX2 + 1, eyeY2 + 1, 2, 2);
+                }
+            }
+
+            // 绘制苹果
+            for (const apple of game.apples) {
+                const x = apple.x * config.gridSize;
+                const y = apple.y * config.gridSize;
+
+                // 苹果主体
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(x + config.gridSize/2, y + config.gridSize/2, config.gridSize/2 - 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 苹果高光
+                ctx.fillStyle = '#ecf0f1';
+                ctx.beginPath();
+                ctx.arc(x + config.gridSize/2 - 3, y + config.gridSize/2 - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 苹果叶子
+                ctx.fillStyle = '#27ae60';
+                ctx.beginPath();
+                ctx.moveTo(x + config.gridSize/2, y + 2);
+                ctx.lineTo(x + config.gridSize/2 + 5, y - 3);
+                ctx.lineTo(x + config.gridSize/2 + 3, y + 2);
+                ctx.fill();
+            }
+
+            // 绘制钥匙
+            if (game.key) {
+                const x = game.key.x * config.gridSize;
+                const y = game.key.y * config.gridSize;
+
+                ctx.fillStyle = '#f1c40f';
+                ctx.beginPath();
+                ctx.arc(x + config.gridSize/2, y + config.gridSize/2, config.gridSize/2 - 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f39c12';
+                ctx.fillRect(x + config.gridSize/2 - 2, y + config.gridSize/2, 4, config.gridSize/2 - 2);
+
+                // 齿轮
+                ctx.fillRect(x + config.gridSize/2 - 4, y + config.gridSize/2 + 2, 8, 3);
+            }
+
+            // 绘制门
+            if (game.door) {
+                const x = game.door.x * config.gridSize;
+                const y = game.door.y * config.gridSize;
+
+                ctx.fillStyle = '#8e44ad';
+                ctx.fillRect(x + 2, y + 2, config.gridSize - 4, config.gridSize - 4);
+
+                ctx.fillStyle = '#9b59b6';
+                ctx.fillRect(x + 4, y + 4, config.gridSize - 8, config.gridSize - 8);
+
+                // 门把手
+                ctx.fillStyle = '#f1c40f';
+                ctx.beginPath();
+                ctx.arc(x + config.gridSize - 6, y + config.gridSize/2, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 绘制粒子效果
+            for (const particle of game.particles) {
+                ctx.fillStyle = particle.color;
+                ctx.globalAlpha = particle.life;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // 生成苹果
+        function generateApple() {
+            var maxX = Math.floor(canvas.width / config.gridSize);
+            var maxY = Math.floor(canvas.height / config.gridSize);
+            if (maxX < 2) maxX = 10;
+            if (maxY < 2) maxY = 10;
+
+            let validPosition = false;
+            let newApple;
+
+            while (!validPosition) {
+                newApple = {
+                    x: Math.floor(Math.random() * maxX),
+                    y: Math.floor(Math.random() * maxY),
+                    type: Math.random() < 0.3 ? 'golden' : 'normal' // 30%几率是金苹果
+                };
+
+                validPosition = true;
+
+                // 检查是否与蛇身重叠
+                for (const segment of game.snake) {
+                    if (segment.x === newApple.x && segment.y === newApple.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+
+                // 检查是否与其他苹果重叠
+                for (const apple of game.apples) {
+                    if (apple.x === newApple.x && apple.y === newApple.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+            }
+
+            game.apples.push(newApple);
+        }
+
+        // 显示数学题
+        function showQuestion(appleIndex) {
+            // 暂停游戏
+            game.isPaused = true;
+
+            // 生成题目
+            const apple = game.apples[appleIndex];
+            let question = generateQuestion(game.level);
+            game.currentQuestion = {
+                ...question,
+                appleIndex: appleIndex,
+                isGolden: apple.type === 'golden'
+            };
+
+            // 显示题目弹窗
+            const modal = document.getElementById('question-modal');
+            modal.style.display = 'block';
+            document.getElementById('question-text').textContent = question.text;
+            document.getElementById('answer-input').value = '';
+            document.getElementById('answer-input').focus();
+
+            // 设置计时器
+            game.questionTimeLeft = apple.type === 'golden' ? 10 : 15;
+            updateQuestionTimer();
+
+            // 清除旧计时器
+            if (game.questionTimer) {
+                clearInterval(game.questionTimer);
+            }
+
+            // 开始新计时器
+            game.questionTimer = setInterval(() => {
+                if (game.questionTimeLeft <= 0) {
+                    clearInterval(game.questionTimer);
+                    timeUp();
+                } else {
+                    game.questionTimeLeft--;
+                    updateQuestionTimer();
+                }
+            }, 1000);
+
+            // 播放音效（模拟）
+            playSound('question');
+        }
+
+        // 生成数学题
+        function generateQuestion(level) {
+            let a, b, operator, answer;
+
+            // 根据关卡难度生成不同题目
+            switch (level) {
+                case 1:
+                    a = Math.floor(Math.random() * 10) + 1;
+                    b = Math.floor(Math.random() * 10) + 1;
+                    operator = Math.random() < 0.5 ? '+' : '-';
+                    if (operator === '-'&& a < b) [a, b] = [b, a]; // 确保减法不会得到负数
+                    break;
+                case 2:
+                    a = Math.floor(Math.random() * 20) + 1;
+                    b = Math.floor(Math.random() * 20) + 1;
+                    operator = Math.random() < 0.7 ? '+' : '-';
+                    if (operator === '-'&& a < b) [a, b] = [b, a];
+                    break;
+                case 3:
+                    a = Math.floor(Math.random() * 50) + 10;
+                    b = Math.floor(Math.random() * 50) + 10;
+                    operator = '+';
+                    break;
+                case 4:
+                    a = Math.floor(Math.random() * 9) + 1;
+                    b = Math.floor(Math.random() * 9) + 1;
+                    operator = '×';
+                    break;
+                case 5:
+                    // 混合运算
+                    const ops = ['+', '-', '×'];
+                    operator = ops[Math.floor(Math.random() * ops.length)];
+                    a = Math.floor(Math.random() * 10) + 1;
+                    b = Math.floor(Math.random() * 10) + 1;
+
+                    if (operator === '×') {
+                        // 乘法
+                    } else if (operator === '-') {
+                        if (a < b) [a, b] = [b, a];
+                    }
+                    break;
+            }
+
+            // 计算答案
+            switch (operator) {
+                case '+': answer = a + b; break;
+                case '-': answer = a - b; break;
+                case '×': answer = a * b; break;
+            }
+
+            return {
+                text: `${a} ${operator} ${b} = ?`,
+                answer: answer
+            };
+        }
+
+        // 更新题目计时器
+        function updateQuestionTimer() {
+            const timerProgress = document.getElementById('timer-progress');
+            const timerText = document.getElementById('timer-text');
+
+            const totalTime = game.currentQuestion.isGolden ? 10 : 15;
+            const percentage = (game.questionTimeLeft / totalTime) * 100;
+
+            timerProgress.style.width = `${percentage}%`;
+
+            // 根据剩余时间改变颜色
+            if (game.questionTimeLeft <= 3) {
+                timerProgress.style.background = '#e74c3c';
+            } else if (game.questionTimeLeft <= 7) {
+                timerProgress.style.background = '#f39c12';
+            } else {
+                timerProgress.style.background = '#3498db';
+            }
+
+            timerText.textContent = `${game.questionTimeLeft}秒`;
+        }
+
+        // 提交答案
+        function submitAnswer() {
+            const answerInput = document.getElementById('answer-input');
+            const userAnswer = parseInt(answerInput.value);
+
+            if (isNaN(userAnswer)) {
+                showFeedback('请输入数字！', 'error');
+                return;
+            }
+
+            // 清除计时器
+            clearInterval(game.questionTimer);
+
+            // 检查答案
+            if (userAnswer === game.currentQuestion.answer) {
+                // 答对了
+                handleCorrectAnswer();
+            } else {
+                // 答错了
+                handleWrongAnswer();
+            }
+
+            // 隐藏题目弹窗
+            document.getElementById('question-modal').style.display = 'none';
+
+            // 继续游戏
+            game.isPaused = false;
+
+            // 播放音效（模拟）
+            playSound(userAnswer === game.currentQuestion.answer ? 'correct' : 'wrong');
+        }
+
+        // 处理正确答案
+        function handleCorrectAnswer() {
+            // 移除苹果
+            const appleIndex = game.currentQuestion.appleIndex;
+            game.apples.splice(appleIndex, 1);
+
+            // 增加分数
+            const points = game.currentQuestion.isGolden ? config.applePoints * 2 : config.applePoints;
+            game.score += Math.floor(points * game.combo);
+
+            // 增加连击
+            game.comboCount++;
+            if (game.comboCount >= 3) {
+                game.combo = Math.min(10, game.combo * config.comboMultiplier);
+            }
+
+            // 增加收集的苹果数
+            game.applesCollected++;
+
+            // 生成新苹果
+            generateApple();
+
+            // 检查是否应该生成钥匙
+            if (game.applesCollected >= config.levels[game.level - 1].apples && !game.key) {
+                generateKey();
+            }
+
+            // 更新UI
+            updateUI();
+
+            // 显示成功反馈
+            showFeedback(`答对了！+${Math.floor(points * game.combo)}分`, 'success');
+
+            // 创建粒子效果
+            createParticles(game.snake[0].x * config.gridSize + config.gridSize/2, 
+                          game.snake[0].y * config.gridSize + config.gridSize/2, 
+'#2ecc71');
+        }
+
+        // 处理错误答案
+        function handleWrongAnswer() {
+            // 重置连击
+            game.combo = 1;
+            game.comboCount = 0;
+
+            // 移除苹果但不成长
+            const appleIndex = game.currentQuestion.appleIndex;
+            game.apples.splice(appleIndex, 1);
+
+            // 如果有护盾，不扣分
+            if (!game.powerUps.shield) {
+                game.score = Math.max(0, game.score - 10);
+            }
+
+            // 生成新苹果
+            generateApple();
+
+            // 更新UI
+            updateUI();
+
+            // 显示失败反馈
+            showFeedback('答错了！', 'error');
+
+            // 创建粒子效果
+            createParticles(game.snake[0].x * config.gridSize + config.gridSize/2, 
+                          game.snake[0].y * config.gridSize + config.gridSize/2, 
+'#e74c3c');
+        }
+
+        // 时间到
+        function timeUp() {
+            clearInterval(game.questionTimer);
+            handleWrongAnswer();
+            document.getElementById('question-modal').style.display = 'none';
+            game.isPaused = false;
+            showFeedback('时间到！', 'warning');
+        }
+
+        // 跳过题目
+        function skipQuestion() {
+            clearInterval(game.questionTimer);
+            game.score = Math.max(0, game.score - config.skipPenalty);
+
+            // 移除苹果但不成长
+            const appleIndex = game.currentQuestion.appleIndex;
+            game.apples.splice(appleIndex, 1);
+
+            // 生成新苹果
+            generateApple();
+
+            // 重置连击
+            game.combo = 1;
+            game.comboCount = 0;
+
+            // 隐藏题目弹窗
+            document.getElementById('question-modal').style.display = 'none';
+
+            // 继续游戏
+            game.isPaused = false;
+
+            // 更新UI
+            updateUI();
+
+            // 显示反馈
+            showFeedback(`跳过题目！-${config.skipPenalty}分`, 'warning');
+
+            // 播放音效（模拟）
+            playSound('skip');
+        }
+
+        // 生成钥匙
+        function generateKey() {
+            var maxX = Math.floor(canvas.width / config.gridSize);
+            var maxY = Math.floor(canvas.height / config.gridSize);
+            if (maxX < 2) maxX = 10;
+            if (maxY < 2) maxY = 10;
+
+            let validPosition = false;
+            let newKey;
+
+            while (!validPosition) {
+                newKey = {
+                    x: Math.floor(Math.random() * maxX),
+                    y: Math.floor(Math.random() * maxY)
+                };
+
+                validPosition = true;
+
+                // 检查是否与蛇身重叠
+                for (const segment of game.snake) {
+                    if (segment.x === newKey.x && segment.y === newKey.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+
+                // 检查是否与苹果重叠
+                for (const apple of game.apples) {
+                    if (apple.x === newKey.x && apple.y === newKey.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+            }
+
+            game.key = newKey;
+
+            // 显示钥匙指示器
+            document.getElementById('key-indicator').style.display = 'block';
+            document.getElementById('key-indicator').textContent = `🔑 x${game.keysCollected}/${game.totalKeysNeeded}`;
+
+            showFeedback('钥匙出现了！找到它！', 'info');
+        }
+
+        // 收集钥匙
+        function collectKey() {
+            game.keysCollected++;
+            game.key = null;
+
+            // 隐藏钥匙指示器
+            document.getElementById('key-indicator').style.display = 'none';
+
+            // 生成门
+            generateDoor();
+
+            // 更新UI
+            updateUI();
+
+            showFeedback('获得钥匙！寻找出口门！', 'success');
+
+            // 播放音效（模拟）
+            playSound('key');
+        }
+
+        // 生成门
+        function generateDoor() {
+            var maxX = Math.floor(canvas.width / config.gridSize);
+            var maxY = Math.floor(canvas.height / config.gridSize);
+            if (maxX < 2) maxX = 10;
+            if (maxY < 2) maxY = 10;
+
+            let validPosition = false;
+            let newDoor;
+
+            while (!validPosition) {
+                newDoor = {
+                    x: Math.floor(Math.random() * maxX),
+                    y: Math.floor(Math.random() * maxY)
+                };
+
+                validPosition = true;
+
+                // 检查是否与蛇身重叠
+                for (const segment of game.snake) {
+                    if (segment.x === newDoor.x && segment.y === newDoor.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+
+                // 检查是否与苹果重叠
+                for (const apple of game.apples) {
+                    if (apple.x === newDoor.x && apple.y === newDoor.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+            }
+
+            game.door = newDoor;
+
+            showFeedback('出口门出现了！到达它过关！', 'success');
+
+            // 播放音效（模拟）
+            playSound('door');
+        }
+
+        // 关卡完成
+        function levelComplete() {
+            game.isRunning = false;
+
+            // 增加关卡
+            game.level = Math.min(config.levels.length, game.level + 1);
+
+            // 重置游戏状态但保留分数
+            game.snake = [
+                {x: 10, y: 10},
+                {x: 9, y: 10},
+                {x: 8, y: 10}
+            ];
+            game.apples = [];
+            game.door = null;
+            game.key = null;
+            game.applesCollected = 0;
+            game.keysCollected = 0;
+            game.combo = 1;
+            game.comboCount = 0;
+            game.speed = Math.max(50, config.initialSpeed - (game.level * config.speedIncrease));
+
+            // 生成新苹果
+            for (let i = 0; i < 3; i++) {
+                generateApple();
+            }
+
+            // 更新UI
+            updateUI();
+
+            // 显示过关信息
+            showFeedback(`恭喜通过第${game.level - 1}关！`, 'success');
+
+            // 延迟后重新开始游戏
+            setTimeout(() => {
+                game.isRunning = true;
+                game.lastUpdate = performance.now();
+                requestAnimationFrame(gameLoop);
+            }, 2000);
+
+            // 播放音效（模拟）
+            playSound('levelComplete');
+        }
+
+        // 游戏结束
+        function gameOver() {
+            game.isRunning = false;
+
+            // 保存分数到排行榜
+            saveScore(game.score, game.level);
+
+            // 显示游戏结束画面
+            document.getElementById('game-over-screen').style.display = 'block';
+            document.getElementById('final-score').textContent = game.score;
+            document.getElementById('final-level').textContent = game.level;
+
+            // 更新成就
+            updateAchievements();
+
+            // 播放音效（模拟）
+            playSound('gameOver');
+        }
+
+        // 更新UI
+        function updateUI() {
+            document.getElementById('score-display').textContent = `分数: ${game.score}`;
+            document.getElementById('combo-display').textContent = `🔥 连击: x${game.combo.toFixed(1)}`;
+            document.getElementById('level-display').textContent = `⭐ 第${game.level}关`;
+
+            // 更新关卡指示器
+            document.getElementById('level-indicator').textContent = 
+                `第${game.level}关: ${config.levels[game.level - 1].name}`;
+
+            // 更新道具数量
+            document.getElementById('count-magnet').textContent = game.powerUps.magnet;
+            document.getElementById('count-speed').textContent = game.powerUps.speed;
+            document.getElementById('count-shield').textContent = game.powerUps.shield;
+            document.getElementById('count-freeze').textContent = game.powerUps.freeze;
+
+            // 更新排行榜
+            updateLeaderboard();
+        }
+
+        // 使用道具
+        function usePowerUp(type) {
+            if (game.powerUps[type] <= 0 || !game.isRunning) return;
+
+            game.powerUps[type]--;
+
+            switch (type) {
+                case 'magnet':
+                    // 磁铁效果：吸引最近的苹果
+                    if (game.apples.length > 0) {
+                        let closestApple = game.apples[0];
+                        let closestDist = Infinity;
+
+                        for (const apple of game.apples) {
+                            const dist = Math.abs(apple.x - game.snake[0].x) + 
+                                        Math.abs(apple.y - game.snake[0].y);
+                            if (dist < closestDist) {
+                                closestDist = dist;
+                                closestApple = apple;
+                            }
+                        }
+
+                        // 移动苹果到蛇头附近
+                        closestApple.x = game.snake[0].x;
+                        closestApple.y = game.snake[0].y;
+
+                        showFeedback('磁铁激活！苹果被吸引！', 'success');
+                    }
+                    break;
+
+                case 'speed':
+                    // 加速效果：临时提高速度
+                    game.speed = Math.max(50, game.speed - 30);
+                    setTimeout(() => {
+                        game.speed = Math.max(50, config.initialSpeed - (game.level * config.speedIncrease));
+                    }, 5000);
+                    showFeedback('加速激活！速度提升5秒！', 'success');
+                    break;
+
+                case 'shield':
+                    // 护盾效果：下次答错不扣分
+                    showFeedback('护盾激活！下次答错不受惩罚！', 'success');
+                    break;
+
+                case 'freeze':
+                    // 时间冻结：题目倒计时暂停
+                    if (game.isPaused) {
+                        showFeedback('时间已冻结！', 'success');
+                    } else {
+                        showFeedback('时间冻结需要在答题时使用！', 'info');
+                        game.powerUps[type]++; // 还原数量
+                    }
+                    break;
+            }
+
+            updateUI();
+
+            // 播放音效（模拟）
+            playSound('powerUp');
+        }
+
+        // 显示反馈
+        function showFeedback(message, type) {
+            // 这里可以添加更复杂的反馈效果
+            console.log(`反馈: ${message} (${type})`);
+
+            // 简单的文字提示
+            const feedback = document.createElement('div');
+            feedback.textContent = message;
+            feedback.style.position = 'absolute';
+            feedback.style.top = '50%';
+            feedback.style.left = '50%';
+            feedback.style.transform = 'translate(-50%, -50%)';
+            feedback.style.padding = '10px 20px';
+            feedback.style.borderRadius = '10px';
+            feedback.style.color = 'white';
+            feedback.style.fontWeight = 'bold';
+            feedback.style.zIndex = '1000';
+            feedback.style.animation = 'fadeOut 2s forwards';
+
+            switch (type) {
+                case 'success': feedback.style.background = 'rgba(46, 204, 113, 0.8)'; break;
+                case 'error': feedback.style.background = 'rgba(231, 76, 60, 0.8)'; break;
+                case 'warning': feedback.style.background = 'rgba(243, 156, 18, 0.8)'; break;
+                case 'info': feedback.style.background = 'rgba(52, 152, 219, 0.8)'; break;
+            }
+
+            document.querySelector('.game-board').appendChild(feedback);
+
+            setTimeout(() => {
+                feedback.remove();
+            }, 2000);
+        }
+
+        // 创建粒子效果
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                game.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    size: Math.random() * 5 + 2,
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+
+        // 更新粒子效果
+        function updateParticles() {
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const particle = game.particles[i];
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life -= 0.02;
+
+                if (particle.life <= 0) {
+                    game.particles.splice(i, 1);
+                }
+            }
+        }
+
+        // 保存分数到排行榜（本地 + 平台）
+        function saveScore(score, level) {
+            let leaderboard = JSON.parse(localStorage.getItem('mathSnakeLeaderboard') || '[]');
+
+            // 添加新分数
+            leaderboard.push({
+                score: score,
+                level: level,
+                date: new Date().toLocaleDateString(),
+                name: _platformUser ? _platformUser.username : `玩家${Math.floor(Math.random() * 1000)}`
+            });
+
+            // 排序并取前10名
+            leaderboard.sort((a, b) => b.score - a.score);
+            leaderboard = leaderboard.slice(0, 10);
+
+            // 保存到本地存储
+            localStorage.setItem('mathSnakeLeaderboard', JSON.stringify(leaderboard));
+
+            // 更新排行榜显示
+            updateLeaderboard();
+
+            // 同步到平台（如果是在平台 iframe 中运行）
+            if (_platformUser && _platformUser.gameId && _platformUser.userId > 0) {
+                fetch(window.location.origin + '/api/score', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        userId: _platformUser.userId,
+                        itemId: _platformUser.gameId,
+                        score: score
+                    })
+                }).catch(function(err) {
+                    console.log('平台成绩上传失败（可忽略）:', err);
+                });
+            }
+        }
+
+        // 更新排行榜显示
+        function updateLeaderboard() {
+            const leaderboard = JSON.parse(localStorage.getItem('mathSnakeLeaderboard') || '[]');
+            const leaderboardList = document.getElementById('leaderboard-list');
+
+            leaderboardList.innerHTML = '';
+
+            if (leaderboard.length === 0) {
+                leaderboardList.innerHTML = '<div style="text-align: center; color: #bdc3c7; padding: 10px;">暂无记录</div>';
+                return;
+            }
+
+            leaderboard.forEach((entry, index) => {
+                const item = document.createElement('div');
+                item.className = 'leaderboard-item';
+                item.innerHTML = `
+<span>${index + 1}. ${entry.name}</span>
+<span>${entry.score}分 - 第${entry.level}关</span>
+                `;
+                leaderboardList.appendChild(item);
+            });
+        }
+
+        // 更新成就
+        function updateAchievements() {
+            const achievements = document.getElementById('achievements-list');
+            achievements.innerHTML = '';
+
+            const achievementList = [
+                { icon: '🌟', name: '数学新星', condition: game.level >= 2 },
+                { icon: '🔥', name: '连击大师', condition: game.comboCount >= 10 },
+                { icon: '💎', name: '完美通关', condition: game.score >= 1000 },
+                { icon: '⚡', name: '闪电快手', condition: game.questionTimeLeft >= 8 },
+                { icon: '👑', name: '数学之王', condition: game.level >= 5 }
+            ];
+
+            achievementList.forEach(achievement => {
+                if (achievement.condition) {
+                    const item = document.createElement('div');
+                    item.className = 'achievement';
+                    item.innerHTML = `
+<div class="achievement-icon">${achievement.icon}</div>
+<div class="achievement-name">${achievement.name}</div>
+                    `;
+                    achievements.appendChild(item);
+                }
+            });
+        }
+
+        // 播放音效（模拟）
+        function playSound(type) {
+            // 这里可以添加实际的音频播放
+            console.log(`播放音效: ${type}`);
+        }
+
+        // 开始游戏
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-over-screen').style.display = 'none';
+
+            // 让画布获得焦点，确保键盘事件能正常被接收
+            try { canvas.focus(); } catch(e) {}
+
+            // 重置游戏状态
+            game = {
+                snake: [],
+                direction: 'right',
+                nextDirection: 'right',
+                apples: [],
+                door: null,
+                key: null,
+                score: 0,
+                combo: 1,
+                comboCount: 0,
+                level: 1,
+                applesCollected: 0,
+                keysCollected: 0,
+                totalKeysNeeded: 1,
+                speed: config.initialSpeed,
+                isRunning: false,
+                isPaused: false,
+                lastUpdate: 0,
+                timer: 0,
+                powerUps: {
+                    magnet: 2,
+                    speed: 1,
+                    shield: 1,
+                    freeze: 1
+                },
+                activePowerUps: [],
+                currentQuestion: null,
+                questionTimer: null,
+                questionTimeLeft: 0,
+                particles: []
+            };
+
+            initGame();
+        }
+
+        // 重新开始游戏
+        function restartGame() {
+            document.getElementById('game-over-screen').style.display = 'none';
+            startGame();
+        }
+
+        // 返回菜单
+        function returnToMenu() {
+            document.getElementById('game-over-screen').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+            game.isRunning = false;
+        }
+
+        // 显示帮助
+        function showHelp() {
+            document.getElementById('help-screen').style.display = 'flex';
+        }
+
+        // 隐藏帮助
+        function hideHelp() {
+            document.getElementById('help-screen').style.display = 'none';
+        }
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            // 阻止方向键默认行为（页面滚动）
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+
+            // 答题时按回车提交答案（即使暂停也响应，必须排在 isPaused 判断之前）
+            if (e.key === 'Enter' && document.getElementById('question-modal').style.display === 'block') {
+                submitAnswer();
+                return;
+            }
+
+            if (!game.isRunning || game.isPaused) return;
+
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (game.direction !== 'down') game.nextDirection = 'up';
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (game.direction !== 'up') game.nextDirection = 'down';
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    if (game.direction !== 'right') game.nextDirection = 'left';
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    if (game.direction !== 'left') game.nextDirection = 'right';
+                    break;
+            }
+        });
+
+        // 移动端控制
+        document.getElementById('up-btn').addEventListener('click', () => {
+            if (game.direction !== 'down') game.nextDirection = 'up';
+        });
+
+        document.getElementById('down-btn').addEventListener('click', () => {
+            if (game.direction !== 'up') game.nextDirection = 'down';
+        });
+
+        document.getElementById('left-btn').addEventListener('click', () => {
+            if (game.direction !== 'right') game.nextDirection = 'left';
+        });
+
+        document.getElementById('right-btn').addEventListener('click', () => {
+            if (game.direction !== 'left') game.nextDirection = 'right';
+        });
+
+        // 窗口大小变化时调整画布
+        window.addEventListener('resize', resizeCanvas);
+
+        // 添加CSS动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeOut {
+                0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                100% { opacity: 0; transform: translate(-50%, -70%) scale(1.2); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 初始化排行榜
+        updateLeaderboard();
+
+        // 显示开始画面
+        document.getElementById('start-screen').style.display = 'flex';
+</script>
+</body>
+</html>

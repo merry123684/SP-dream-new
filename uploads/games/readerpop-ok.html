@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>泡泡墙</title>
+
+<style>
+    body{
+        margin:0;
+        overflow:hidden;
+        background:#0d1f4a;
+        font-family:Arial,sans-serif;
+        color:white;
+        text-align:center;
+        position:relative;
+    }
+
+    body::after{
+        content:"SPCLAW";
+        position:fixed;
+        top:50%;
+        left:50%;
+        transform:translate(-50%,-50%) rotate(-25deg);
+        font-size:120px;
+        font-weight:900;
+        color:rgba(255,255,255,0.04);
+        white-space:nowrap;
+        pointer-events:none;
+        z-index:0;
+        letter-spacing:20px;
+    }
+
+    h1{
+        margin-top:15px;
+        font-size:38px;
+        letter-spacing:2px;
+    }
+
+    #info{
+        margin-top:5px;
+        font-size:20px;
+        opacity:0.9;
+    }
+
+    #status{
+        margin-top:10px;
+        font-size:28px;
+        font-weight:bold;
+        transition:0.3s;
+    }
+
+    #meterBox{
+        width:420px;
+        height:28px;
+        margin:18px auto;
+        border-radius:20px;
+        background:rgba(255,255,255,0.15);
+        overflow:hidden;
+        border:2px solid rgba(255,255,255,0.25);
+    }
+
+    #meter{
+        height:100%;
+        width:0%;
+        border-radius:20px;
+        transition:width 0.1s;
+        background:linear-gradient(to right,#00d2ff,#3cffb3);
+        box-shadow:0 0 15px rgba(0,255,255,0.8);
+    }
+
+    #startBtn{
+        padding:12px 28px;
+        font-size:20px;
+        border:none;
+        border-radius:12px;
+        cursor:pointer;
+        background:#4fd1ff;
+        color:#08213d;
+        font-weight:bold;
+        transition:0.2s;
+    }
+
+    #startBtn:hover{
+        transform:scale(1.05);
+    }
+
+    canvas{
+        position:absolute;
+        left:0;
+        top:0;
+        pointer-events:none;
+        z-index:0;
+    }
+
+    h1, #info, #status, #meterBox, #startBtn, #tip{
+        position:relative;
+        z-index:10;
+    }
+
+    #tip{
+        margin-top:12px;
+        font-size:14px;
+        opacity:0.5;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>🫧 泡泡墙</h1>
+
+<div id="info">
+一起朗读，让泡泡飞起来！
+</div>
+
+<div id="status">等待开始...</div>
+
+<div id="meterBox">
+    <div id="meter"></div>
+</div>
+
+<button id="startBtn">🎤 开始检测声音</button>
+
+<div id="tip">
+保持清晰、洪亮、稳定的朗读声音
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let bubbles = [];
+let audioContext;
+let analyser;
+let microphone;
+let dataArray;
+
+const meter = document.getElementById("meter");
+const statusText = document.getElementById("status");
+
+function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+window.addEventListener("resize", resizeCanvas);
+
+class Bubble{
+    constructor(x,y,size,speed,color){
+        this.x = x;
+        this.y = y;
+        this.size = size;
+        this.speed = speed;
+        this.color = color;
+        this.alpha = 1;
+    }
+
+    update(){
+        this.y -= this.speed;
+        this.alpha -= 0.003;
+    }
+
+    draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+
+        ctx.fillStyle = `rgba(${this.color},${this.alpha})`;
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.4)";
+        ctx.stroke();
+    }
+}
+
+function createBubble(volume){
+
+    // 音量低时泡泡少，音量高时爆发式增多
+    let count;
+    if (volume < 15) {
+        count = 0;
+    } else if (volume < 30) {
+        count = 1;
+    } else if (volume < 50) {
+        count = Math.floor(volume / 6);
+    } else {
+        count = Math.floor(volume / 3);
+    }
+
+    for(let i=0;i<count;i++){
+
+        let size = Math.random()*25 + 10 + volume/8;
+
+        let speed = Math.random()*2 + 1 + volume/50;
+
+        let x = Math.random()*canvas.width;
+
+        let y = canvas.height + 50;
+
+        let color;
+
+        if(volume < 30){
+            color = "180,180,255";
+        }
+        else if(volume < 60){
+            color = "100,255,220";
+        }
+        else{
+            color = "255,220,255";
+        }
+
+        bubbles.push(
+            new Bubble(x,y,size,speed,color)
+        );
+    }
+}
+
+function animate(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    for(let i=bubbles.length-1;i>=0;i--){
+
+        bubbles[i].update();
+        bubbles[i].draw();
+
+        if(bubbles[i].alpha <= 0){
+            bubbles.splice(i,1);
+        }
+    }
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+async function startAudio(){
+
+    const btn = document.getElementById("startBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ 正在启动...";
+
+    try{
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio:true
+        });
+
+        audioContext = new AudioContext();
+
+        // 关键：AudioContext 可能处于 suspended 状态，需要手动恢复
+        if (audioContext.state === "suspended") {
+            await audioContext.resume();
+        }
+
+        analyser = audioContext.createAnalyser();
+        microphone = audioContext.createMediaStreamSource(stream);
+
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.3;
+
+        const bufferLength = analyser.frequencyBinCount;
+        dataArray = new Uint8Array(bufferLength);
+
+        // 串联 microphone → analyser → gain(0) → destination
+        // 连到 destination 确保音频管线运行，gain=0 避免回授啸叫
+        microphone.connect(analyser);
+        const gainNode = audioContext.createGain();
+        gainNode.gain.value = 0;
+        analyser.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        btn.textContent = "🎤 正在聆听中...";
+        btn.style.background = "#7dffb2";
+
+        console.log("✅ 麦克风已启动，AudioContext 状态:", audioContext.state);
+
+        detectVolume();
+
+    }catch(err){
+        console.error("麦克风启动失败:", err);
+        btn.disabled = false;
+        btn.textContent = "🎤 开始检测声音";
+        alert("需要允许麦克风权限: " + err.message);
+    }
+}
+
+function detectVolume(){
+
+    if (!analyser || !dataArray) {
+        requestAnimationFrame(detectVolume);
+        return;
+    }
+
+    analyser.getByteFrequencyData(dataArray);
+
+    let sum = 0;
+
+    for(let i=0;i<dataArray.length;i++){
+        sum += dataArray[i];
+    }
+
+    let volume = sum / dataArray.length;
+
+    let percent = Math.min(volume * 1.5, 100);
+
+    meter.style.width = percent + "%";
+
+    // 状态判断
+    if(volume < 20){
+
+        statusText.innerHTML = "🔹 声音有点小";
+        statusText.style.color = "#cfd8ff";
+
+    }
+    else if(volume < 45){
+
+        statusText.innerHTML = "🟢 很棒，继续保持";
+        statusText.style.color = "#7dffb2";
+
+    }
+    else{
+
+        statusText.innerHTML = "✨ 太棒了！泡泡能量爆发";
+        statusText.style.color = "#ffd6ff";
+    }
+
+    createBubble(volume);
+
+    requestAnimationFrame(detectVolume);
+}
+
+document.getElementById("startBtn")
+.addEventListener("click",startAudio);
+
+</script>
+
+</body>
+</html>

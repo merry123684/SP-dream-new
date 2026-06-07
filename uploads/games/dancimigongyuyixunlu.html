@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>SPCLAW - 英语词汇挑战</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --primary: #4da3ff;
+            --secondary: #6366f1;
+            --success: #67c23a;
+            --danger: #f56c6c;
+            --text: #334155;
+            --logo-gradient: linear-gradient(135deg, #4da3ff 0%, #6366f1 100%);
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(77, 163, 255, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.05) 0%, transparent 20%);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Logo 与 装饰 */
+        .logo-area {
+            text-align: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .logo-text {
+            font-size: 42px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            background: var(--logo-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        .deco-icons {
+            font-size: 20px;
+            color: #cbd5e1;
+            margin-top: 5px;
+            letter-spacing: 15px;
+        }
+
+        /* 玻璃感主面板 */
+        .main-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+            border: 1px solid white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: fit-content;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        select {
+            padding: 10px 15px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            font-weight: bold;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        button.start-btn {
+            background: var(--logo-gradient);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            transition: 0.3s;
+        }
+        button.start-btn:hover { transform: scale(1.05); opacity: 0.9; }
+
+        /* 迷宫容器 */
+        #maze-grid {
+            display: grid;
+            gap: 12px;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .word-cell {
+            background: white;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            border: 2px solid transparent;
+        }
+
+        .word-cell.active {
+            background: var(--logo-gradient) !important;
+            color: white !important;
+            transform: scale(1.08);
+            box-shadow: 0 8px 20px rgba(77, 163, 255, 0.4);
+            z-index: 10;
+        }
+
+        .word-cell.visited { opacity: 0.2; transform: scale(0.9); pointer-events: none; }
+        .word-cell.wrong { background: #fee2e2 !important; border-color: var(--danger) !important; color: var(--danger) !important; }
+
+        /* 特效层 */
+        #fx-layer {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 100px;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .pop-fx { animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; }
+            100% { transform: translate(-50%, -70%) scale(1); opacity: 0; }
+        }
+
+        .shake { animation: shakeGrid 0.4s; }
+        @keyframes shakeGrid {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+
+        .score-info {
+            margin-top: 25px;
+            padding: 10px 30px;
+            background: white;
+            border-radius: 50px;
+            font-weight: 800;
+            color: var(--secondary);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="logo-area">
+        <h1 class="logo-text">语义寻路</h1>
+        <div class="deco-icons">⚛️ 📖 🧪 ⚡</div>
+    </div>
+
+    <div class="main-card">
+        <div class="control-row">
+            <select id="type-opt">
+                <option value="verbs">🔍 找动词</option>
+                <option value="nouns">🔍 找名词</option>
+                <option value="adjs">🔍 找形容词</option>
+                <option value="advs">🔍 找副词</option>
+            </select>
+            <select id="size-opt">
+                <option value="4">4 × 4</option>
+                <option value="5" selected>5 × 5</option>
+                <option value="6">6 × 6</option>
+            </select>
+            <button class="start-btn" onclick="initGame()">同步关卡</button>
+        </div>
+
+        <div id="maze-grid"></div>
+        
+        <div class="score-info">
+            SCORE: <span id="score-num">0</span> | 🎯 MASTERED: <span id="master-num">0</span>
+        </div>
+    </div>
+
+    <div id="fx-layer">🌟</div>
+
+    <script>
+        const dictionary = {
+            verbs: ['Accept', 'Bring', 'Check', 'Decide', 'Enjoy', 'Follow', 'Guess', 'Imagine', 'Know', 'Learn', 'Notice', 'Offer', 'Prepare', 'Receive', 'Suggest', 'Touch', 'Visit', 'Wonder', 'Refuse', 'Smile'],
+            nouns: ['Airport', 'Bottle', 'Century', 'Degree', 'Energy', 'Forest', 'Guitar', 'History', 'Island', 'Journey', 'Kitchen', 'Library', 'Memory', 'Nature', 'Ocean', 'Reason', 'Science', 'Ticket', 'Village', 'Weather'],
+            adjs: ['Active', 'Brave', 'Common', 'Double', 'Empty', 'Famous', 'Gentle', 'Honest', 'Inner', 'Junior', 'Kind', 'Lucky', 'Modern', 'Normal', 'Public', 'Quiet', 'Recent', 'Simple', 'Total', 'Useful'],
+            advs: ['Always', 'Badly', 'Clearly', 'Daily', 'Easily', 'Fast', 'Gently', 'Hardly', 'Just', 'Kindly', 'Lately', 'Mainly', 'Nearly', 'Often', 'Quite', 'Rarely', 'Slowly', 'Truly', 'Usually', 'Very']
+        };
+
+        const emojiList = ['🌟', '👍', '🚀', '🏆', '💎', '🔥', '🎯', '🌈', '⚡', '🦉'];
+        let score = 0, masteredCount = 0, currentPos = { x: 0, y: 0 }, grid = [], size = 5;
+
+        // --- 音效处理 ---
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(isRight) {
+            if(audio.state === 'suspended') audio.resume();
+            const o = audio.createOscillator(), g = audio.createGain();
+            o.connect(g); g.connect(audio.destination);
+            if(isRight) {
+                o.frequency.setValueAtTime(523, audio.currentTime);
+                o.frequency.exponentialRampToValueAtTime(1046, audio.currentTime + 0.1);
+                g.gain.setValueAtTime(0.1, audio.currentTime);
+            } else {
+                o.frequency.setValueAtTime(110, audio.currentTime);
+                g.gain.setValueAtTime(0.2, audio.currentTime);
+            }
+            o.start(); o.stop(audio.currentTime + 0.2);
+        }
+
+        function initGame() {
+            score = 0; currentPos = { x: 0, y: 0 };
+            size = parseInt(document.getElementById('size-opt').value);
+            document.getElementById('score-num').textContent = score;
+            generateMaze();
+            render();
+        }
+
+        function generateMaze() {
+            const type = document.getElementById('type-opt').value;
+            const targets = [...dictionary[type]].sort(() => Math.random() - 0.5);
+            let deco = [];
+            for (let k in dictionary) if(k !== type) deco.push(...dictionary[k]);
+            deco.sort(() => Math.random() - 0.5);
+
+            grid = Array.from({length: size}, () => Array(size).fill(null));
+            for(let y=0; y<size; y++) for(let x=0; x<size; x++) grid[y][x] = { word: deco.pop(), isT: false, v: false };
+
+            let cx=0, cy=0;
+            grid[0][0] = { word: 'START', isT: true, v: true };
+            while(cx < size-1 || cy < size-1) {
+                if(cx < size-1 && (cy === size-1 || Math.random() > 0.5)) cx++; else cy++;
+                grid[cy][cx] = { word: targets.pop() || 'OK', isT: true, v: false };
+            }
+            grid[size-1][size-1].word = 'FINISH';
+        }
+
+        function render() {
+            const container = document.getElementById('maze-grid');
+            container.innerHTML = '';
+            const cS = size === 4 ? 100 : (size === 5 ? 82 : 68);
+            container.style.gridTemplateColumns = `repeat(${size}, ${cS}px)`;
+
+            for(let y=0; y<size; y++) {
+                for(let x=0; x<size; x++) {
+                    const d = grid[y][x];
+                    const div = document.createElement('div');
+                    div.className = `word-cell ${x===currentPos.x && y===currentPos.y ? 'active' : ''} ${d.v ? 'visited' : ''}`;
+                    div.style.height = cS + 'px';
+                    div.textContent = d.word;
+                    div.onclick = () => move(x, y);
+                    container.appendChild(div);
+                }
+            }
+        }
+
+        function move(nx, ny) {
+            const dx = Math.abs(nx - currentPos.x), dy = Math.abs(ny - currentPos.y);
+            const gridEl = document.getElementById('maze-grid'), fx = document.getElementById('fx-layer');
+            
+            if((dx+dy) !== 1 || grid[ny][nx].v) return;
+
+            const target = grid[ny][nx];
+            if(target.isT) {
+                playSfx(true);
+                fx.textContent = emojiList[Math.floor(Math.random()*emojiList.length)];
+                fx.classList.remove('pop-fx'); void fx.offsetWidth; fx.classList.add('pop-fx');
+                
+                target.v = true; currentPos = {x: nx, y: ny}; score += 10;
+                if(target.word !== 'START' && target.word !== 'FINISH') masteredCount++;
+                if(target.word === 'FINISH') setTimeout(() => { alert("Mission Accomplished by SPCLAW!"); initGame(); }, 500);
+            } else {
+                playSfx(false);
+                gridEl.classList.add('shake'); setTimeout(() => gridEl.classList.remove('shake'), 400);
+                const idx = ny * size + nx, el = document.getElementsByClassName('word-cell')[idx];
+                el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 400);
+                score -= 5;
+            }
+            document.getElementById('score-num').textContent = score;
+            document.getElementById('master-num').textContent = masteredCount;
+            render();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
+

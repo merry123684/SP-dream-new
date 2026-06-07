@@ -1,0 +1,520 @@
+<!--为你进行了全面的“星际萌宠”大升级！
+
+这次重点优化了以下内容：
+1. **更可爱的太空猫**：主角穿上了圆圆的宇航服，带着透明玻璃头盔，里面是一只可爱的猫头，跳跃时背后还有“喷射背包”的火焰。
+2. **沉浸式星空背景**：加入了**斗转星移的视差星空**，以及底部巨大的**带陨石坑的星球**。随着关卡变化，星球颜色也会改变（如灰色的月球、红色的火星）。
+3. **传送门过关机制**：抓够虫子后，屏幕上会凭空开启一扇**“时空传送门”**，太空猫必须走进去，才能进入下一关。
+4. **精简 UI 与 LOGO 放大**：精简了多余的文字，放大了 `SPCLAW`，整体菜单更加清爽直观。
+
+复制以下代码保存为 `.html` 文件即可直接运行体验：
+
+```html
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太空猫：星际捕虫</title>
+    <style>
+        body {
+            margin: 0; padding: 0;
+            background: #0b0c10;
+            font-family: 'Comic Sans MS', 'Microsoft YaHei', sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; overflow: hidden; color: white;
+        }
+
+        /* 标题与LOGO */
+        .header { text-align: center; margin-bottom: 20px; }
+        .logo {
+            font-size: 35px; /* LOGO放大 */
+            color: #66fcf1;
+            font-weight: 900;
+            letter-spacing: 10px;
+            text-shadow: 0 0 15px rgba(102, 252, 241, 0.8);
+            margin-bottom: 5px;
+        }
+        .title {
+            font-size: 28px;
+            color: #fff;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        /* 登录面板精简 */
+        #auth-panel {
+            background: rgba(31, 40, 51, 0.9);
+            padding: 30px; border-radius: 20px;
+            box-shadow: 0 0 20px #45a29e;
+            border: 3px solid #66fcf1;
+            text-align: center; width: 280px;
+        }
+        input {
+            width: 85%; padding: 12px; margin-bottom: 15px;
+            background: #0b0c10; border: 2px solid #45a29e; color: white;
+            border-radius: 10px; font-size: 16px; outline: none; text-align: center;
+        }
+        input:focus { border-color: #66fcf1; box-shadow: 0 0 10px #66fcf1; }
+
+        .btn {
+            background: #66fcf1; color: #0b0c10;
+            border: none; padding: 12px 20px; border-radius: 25px;
+            font-size: 18px; font-weight: bold; cursor: pointer;
+            width: 100%; margin-bottom: 12px;
+            box-shadow: 0 5px 0 #45a29e; transition: 0.1s;
+        }
+        .btn:active { transform: translateY(5px); box-shadow: 0 0 0 #45a29e; }
+        .btn-guest { background: #c5c6c7; box-shadow: 0 5px 0 #8b8c8d; }
+        .btn-switch { background: none; color: #66fcf1; box-shadow: none; font-size: 14px; margin-top: 0; }
+
+        /* 游戏区域 */
+        #game-container { display: none; position: relative; }
+        canvas { background: #0b0c10; border-radius: 15px; box-shadow: 0 0 30px rgba(102,252,241,0.3); border: 4px solid #45a29e; }
+        
+        #ui-layer {
+            position: absolute; top: 15px; left: 20px; width: 95%;
+            display: flex; justify-content: space-between;
+            font-size: 18px; font-weight: bold; text-shadow: 2px 2px 0px #000;
+        }
+        #health-bar-container {
+            width: 150px; height: 15px; background: rgba(0,0,0,0.5);
+            border: 2px solid #fff; border-radius: 10px; overflow: hidden;
+            display: inline-block; vertical-align: middle; margin-left: 10px;
+        }
+        #health-bar { width: 100%; height: 100%; background: #ff4c4c; transition: width 0.3s; }
+        #portal-hint { color: #ffe600; font-size: 20px; display: none; animation: flash 1s infinite; }
+        @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        #game-over {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(31, 40, 51, 0.95); padding: 30px; border-radius: 20px;
+            text-align: center; display: none; border: 2px solid #66fcf1;
+            box-shadow: 0 0 40px #66fcf1;
+        }
+        /* 虚拟按键 */
+        #touch-controls {
+            display: flex; justify-content: center; gap: 20px; margin-top: 10px;
+            user-select: none; -webkit-user-select: none;
+        }
+        .ctrl-btn {
+            width: 60px; height: 60px; border-radius: 50%;
+            border: 3px solid #66fcf1; background: rgba(31,40,51,0.7);
+            color: #66fcf1; font-size: 28px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; touch-action: manipulation;
+            transition: background 0.1s;
+        }
+        .ctrl-btn:active, .ctrl-btn.pressed { background: rgba(102,252,241,0.4); }
+        #focus-hint {
+            text-align: center; color: #c5c6c7; font-size: 12px; margin-top: 6px; display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo">SPCLAW</div>
+        <h1 class="title">太空猫🐱星际捕虫</h1>
+    </div>
+    
+    <!-- 等待平台连接提示 -->
+    <div id="auth-panel">
+        <h2 style="margin-top:0; color:#66fcf1;">🚀 太空猫星际捕虫</h2>
+        <p style="font-size:14px; color:#c5c6c7;">从平台启动自动登录，或直接开始</p>
+        <button class="btn" onclick="startGame('游客', '')" style="margin-top:12px;">🎮 直接开始</button>
+    </div>
+
+    <!-- 游戏区域 -->
+    <div id="game-container">
+        <canvas id="gameCanvas" width="900" height="500" style="display:block;"></canvas>
+        <div id="focus-hint">👆 点击游戏画面以激活按键</div>
+        <div id="touch-controls">
+            <button class="ctrl-btn" id="btn-left"  ontouchstart="pressKey('left',event)"  ontouchend="releaseKey('left')"  onmousedown="pressKey('left',event)"  onmouseup="releaseKey('left')">◀</button>
+            <button class="ctrl-btn" id="btn-up"    ontouchstart="pressKey('up',event)"    ontouchend="releaseKey('up')"    onmousedown="pressKey('up',event)"    onmouseup="releaseKey('up')">▲</button>
+            <button class="ctrl-btn" id="btn-right" ontouchstart="pressKey('right',event)" ontouchend="releaseKey('right')" onmousedown="pressKey('right',event)" onmouseup="releaseKey('right')">▶</button>
+        </div>
+        <div id="ui-layer">
+            <div>
+                <span id="player-info">玩家: 游客</span>
+                <div id="health-bar-container"><div id="health-bar"></div></div>
+            </div>
+            <div style="text-align: right;">
+                <div id="score-info" style="color: #66fcf1;">抓捕: 0 / 10</div>
+                <div id="portal-hint">传送门已开启!</div>
+            </div>
+        </div>
+        <div id="game-over">
+            <h2 id="go-title" style="color:#66fcf1; margin-top:0;">成功抵达新星球！</h2>
+            <button class="btn" id="next-btn" onclick="nextLevel()">继续探索</button>
+        </div>
+    </div>
+
+<script>
+    // --- 音效引擎 ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let actx;
+    function playTone(freq, type, duration, vol=0.1) {
+        if(!actx) return;
+        const osc = actx.createOscillator(), gain = actx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, actx.currentTime);
+        gain.gain.setValueAtTime(vol, actx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + duration);
+        osc.connect(gain); gain.connect(actx.destination);
+        osc.start(); osc.stop(actx.currentTime + duration);
+    }
+    function soundJump() { playTone(400, 'sine', 0.2, 0.2); setTimeout(()=>playTone(600, 'sine', 0.1, 0.2), 50); }
+    function soundCatch() { playTone(880, 'square', 0.1, 0.1); setTimeout(()=>playTone(1320, 'square', 0.2, 0.1), 100); }
+    function soundPortal() { playTone(300, 'sine', 0.5, 0.3); setTimeout(()=>playTone(400, 'triangle', 0.8, 0.3), 100); }
+
+    // --- 平台接入 ---
+    let platformUser = null;
+    let platformGameId = 0;
+    let totalScore = 0; // 累计终身捕虫数
+
+    // 等待平台发送用户信息
+    window.addEventListener('message', function(e) {
+        if (!e.data || e.data.type !== 'spclaw_user') return;
+        platformUser = { username: e.data.username, userId: e.data.userId, isGuest: e.data.isGuest };
+        platformGameId = e.data.gameId || 0;
+        startGame(platformUser.username, '');
+    });
+
+    function submitScore(score) {
+        if (!platformUser || platformUser.isGuest) return;
+        parent.postMessage({
+            type: 'spclaw_score',
+            gameId: platformGameId,
+            score: score
+        }, '*');
+    }
+
+    // --- 游戏引擎 ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let gameLoop;
+    let score = 0, level = 1, targetScore = 5;
+    let bgOffset = 0; 
+    let stars = [], craters = [];
+
+    // 主角：太空猫
+    const player = {
+        x: 50, y: 300, width: 40, height: 40,
+        dx: 0, dy: 0, speed: 5, jumpPower: -10, gravity: 0.4,
+        jumpCount: 0, hp: 5, maxHp: 5, invincibility: 0, facingRight: true
+    };
+
+    const keys = { right: false, left: false, up: false };
+    let platforms = [], flies = [], venoms = [], particles = [];
+    
+    // 传送门
+    let portal = { active: false, x: 0, y: 0, w: 40, h: 60 };
+
+    function startGame(user, cls) {
+        if(!actx) actx = new AudioContext();
+        document.getElementById('auth-panel').style.display = 'none';
+        document.querySelector('.header').style.display = 'none';
+        document.getElementById('game-container').style.display = 'block';
+        
+        // 让 canvas 可聚焦，解决 iframe 键盘问题
+        var c = document.getElementById('gameCanvas');
+        c.tabIndex = 0;
+        c.focus();
+        c.addEventListener('click', function(){ c.focus(); });
+        
+        document.getElementById('player-info').innerText = cls ? cls+'班 '+user : user;
+        player.hp = player.maxHp; level = 1; totalScore = 0;
+        initLevel(); updateGame();
+    }
+
+    function initLevel() {
+        score = 0; targetScore = 3 + level * 2;
+        player.x = 50; player.y = 100; player.dx = 0; player.dy = 0;
+        portal.active = false; document.getElementById('portal-hint').style.display = 'none';
+        document.getElementById('game-over').style.display = 'none';
+        venoms = []; particles = []; flies = [];
+
+        // 生成星空与陨石坑背景
+        stars = [];
+        for(let i=0; i<100; i++) stars.push({ x: Math.random()*2000, y: Math.random()*500, size: Math.random()*2, speed: Math.random()*0.5 });
+        craters = [];
+        for(let i=0; i<8; i++) craters.push({ x: Math.random()*1500, y: 350 + Math.random()*100, r: 20 + Math.random()*40 });
+
+        // 科幻悬浮平台
+        platforms = [
+            { x: 0, y: 480, w: 900, h: 20, move: false }, 
+            { x: 100, y: 380, w: 120, h: 15, move: true, startX: 100, range: 40, speed: 0.02 },
+            { x: 350, y: 300, w: 120, h: 15, move: false },
+            { x: 600, y: 220, w: 120, h: 15, move: true, startX: 600, range: 80, speed: 0.03 },
+            { x: 200, y: 150, w: 120, h: 15, move: false }
+        ];
+
+        // 太空飞虫
+        for(let i=0; i<targetScore; i++) {
+            flies.push({
+                x: 150 + Math.random() * 700, y: 50 + Math.random() * 300,
+                w: 20, h: 20, collected: false, floatY: Math.random() * 10,
+                isShooter: level > 1 && Math.random() > 0.5, shootTimer: Math.random() * 100
+            });
+        }
+        updateUI();
+    }
+
+    function nextLevel() { level++; if(player.hp < player.maxHp) player.hp++; submitScore(totalScore); initLevel(); updateGame(); }
+
+    window.addEventListener('keydown', e => {
+        if(e.code === 'ArrowRight' || e.code === 'KeyD') { keys.right = true; player.facingRight = true; e.preventDefault(); }
+        if(e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.left = true; player.facingRight = false; e.preventDefault(); }
+        if(e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); doJump(); }
+    });
+    window.addEventListener('keyup', e => {
+        if(e.code === 'ArrowRight' || e.code === 'KeyD') { keys.right = false; }
+        if(e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.left = false; }
+    });
+
+    // 虚拟按键（触摸/鼠标）
+    function pressKey(k, e) {
+        if(e) e.preventDefault();
+        if(k === 'up') { doJump(); document.getElementById('btn-up').classList.add('pressed'); }
+        if(k === 'left') { keys.left = true; player.facingRight = false; document.getElementById('btn-left').classList.add('pressed'); }
+        if(k === 'right') { keys.right = true; player.facingRight = true; document.getElementById('btn-right').classList.add('pressed'); }
+        // 确保 canvas 有焦点
+        document.getElementById('gameCanvas').focus();
+        document.getElementById('focus-hint').style.display = 'none';
+    }
+    function releaseKey(k) {
+        if(k === 'up') { document.getElementById('btn-up').classList.remove('pressed'); }
+        if(k === 'left') { keys.left = false; document.getElementById('btn-left').classList.remove('pressed'); }
+        if(k === 'right') { keys.right = false; document.getElementById('btn-right').classList.remove('pressed'); }
+    }
+
+    function doJump() {
+        if(player.jumpCount < 2) {
+            player.dy = player.jumpPower; player.jumpCount++;
+            if(actx) soundJump();
+            for(let i=0; i<5; i++) particles.push({ x: player.x+20, y: player.y+40, vx: (Math.random()-0.5)*2, vy: Math.random()*3+2, life: 15, color: '#ffa500' });
+        }
+    }
+
+    // 显示焦点提示
+    var gameCanvas = document.getElementById('gameCanvas');
+    gameCanvas.addEventListener('blur', function(){
+        document.getElementById('focus-hint').style.display = 'block';
+    });
+    gameCanvas.addEventListener('focus', function(){
+        document.getElementById('focus-hint').style.display = 'none';
+    });
+
+    function updateGame() {
+        if (player.hp <= 0) return gameOver();
+
+        // 视差背景滚动
+        if (keys.right) bgOffset += 3;
+        if (keys.left) bgOffset -= 3;
+
+        // 物理
+        if (keys.right) player.dx = player.speed;
+        else if (keys.left) player.dx = -player.speed;
+        else player.dx = 0;
+
+        player.dy += player.gravity; player.x += player.dx; player.y += player.dy;
+
+        // 边界
+        if (player.x < 0) player.x = 0; if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+        if (player.invincibility > 0) player.invincibility--;
+
+        // 平台
+        let time = Date.now() / 20;
+        for (let p of platforms) {
+            if (p.move) p.x = p.startX + Math.sin(time * p.speed) * p.range;
+            if (player.dy > 0 && player.x < p.x + p.w && player.x + player.width > p.x &&
+                player.y + player.height > p.y && player.y + player.height < p.y + player.dy + 5) {
+                player.y = p.y - player.height; player.dy = 0; player.jumpCount = 0;
+                if (p.move) player.x += Math.cos(time * p.speed) * p.range * p.speed;
+            }
+        }
+
+        // 传送门开启与进入
+        if (portal.active) {
+            if (player.x < portal.x + portal.w && player.x + player.width > portal.x &&
+                player.y < portal.y + portal.h && player.y + player.height > portal.y) {
+                soundPortal();
+                document.getElementById('game-over').style.display = 'block';
+                document.getElementById('go-title').innerText = `飞跃成功！进入星球 ${level+1}`;
+                document.getElementById('next-btn').innerText = "进入舱门";
+                document.getElementById('next-btn').onclick = nextLevel;
+                return;
+            }
+        }
+
+        // 飞虫与子弹
+        for (let f of flies) {
+            if (f.collected) continue;
+            if (f.isShooter && !portal.active) {
+                f.shootTimer--;
+                if (f.shootTimer <= 0) { venoms.push({ x: f.x+10, y: f.y+20, vy: 3 }); f.shootTimer = 100 + Math.random() * 80; }
+            }
+            if (player.x < f.x + f.w && player.x + player.width > f.x && player.y < f.y + f.h && player.y + player.height > f.y) {
+                f.collected = true; score++; totalScore++; soundCatch(); updateUI();
+                for(let i=0; i<8; i++) particles.push({ x: f.x, y: f.y, vx: (Math.random()-0.5)*6, vy: (Math.random()-0.5)*6, life: 20, color: f.isShooter?'#ff4c4c':'#66fcf1' });
+                
+                // 开启传送门
+                if (score >= targetScore && !portal.active) {
+                    portal.active = true;
+                    // 门生在最高的台子上
+                    portal.x = platforms[platforms.length-1].x + 40; 
+                    portal.y = platforms[platforms.length-1].y - portal.h;
+                    document.getElementById('portal-hint').style.display = 'block';
+                }
+            }
+        }
+
+        for (let i = venoms.length - 1; i >= 0; i--) {
+            let v = venoms[i]; v.y += v.vy;
+            if (player.invincibility <= 0 && player.x < v.x+8 && player.x+player.width > v.x-8 && player.y < v.y+8 && player.y+player.height > v.y-8) {
+                player.hp--; player.invincibility = 50; updateUI(); venoms.splice(i, 1);
+            } else if (v.y > canvas.height) venoms.splice(i, 1);
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].x += particles[i].vx; particles[i].y += particles[i].vy; particles[i].life--;
+            if (particles[i].life <= 0) particles.splice(i, 1);
+        }
+
+        draw(); gameLoop = requestAnimationFrame(updateGame);
+    }
+
+    function updateUI() {
+        document.getElementById('score-info').innerText = `抓捕: ${score} / ${targetScore}`;
+        document.getElementById('health-bar').style.width = (player.hp / player.maxHp * 100) + '%';
+    }
+
+    function gameOver() {
+        submitScore(totalScore);
+        document.getElementById('game-over').style.display = 'block';
+        document.getElementById('go-title').innerText = `飞船坠毁...`;
+        document.getElementById('go-title').style.color = '#ff4c4c';
+        document.getElementById('next-btn').innerText = "重试";
+        document.getElementById('next-btn').onclick = () => { player.hp = player.maxHp; level = 1; totalScore = 0; initLevel(); updateGame(); };
+    }
+
+    function draw() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+
+        // 1. 画星空背景 (斗转星移)
+        for(let s of stars) {
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            let sx = (s.x - bgOffset * s.speed) % 2000;
+            if(sx < 0) sx += 2000;
+            ctx.beginPath(); ctx.arc(sx, s.y, s.size, 0, Math.PI*2); ctx.fill();
+        }
+
+        // 2. 画巨大星球与陨石坑
+        ctx.fillStyle = level % 2 !== 0 ? '#4A4E69' : '#8A3324'; // 奇数关灰星球，偶数关红星球
+        ctx.beginPath(); ctx.arc(450 - (bgOffset*0.2)%1000, 750, 450, 0, Math.PI*2); ctx.fill();
+        // 陨石坑
+        ctx.fillStyle = level % 2 !== 0 ? '#22223b' : '#5E2117';
+        for(let c of craters) {
+            let cx = (c.x - bgOffset * 0.2) % 1500;
+            if(cx < -100) cx += 1500;
+            ctx.beginPath(); ctx.ellipse(cx, c.y, c.r, c.r*0.4, 0, 0, Math.PI*2); ctx.fill();
+        }
+
+        // 3. 传送门 (如果激活)
+        let time = Date.now() / 100;
+        if (portal.active) {
+            ctx.shadowBlur = 20; ctx.shadowColor = '#d942f5';
+            ctx.fillStyle = `rgba(217, 66, 245, ${0.5 + Math.sin(time*3)*0.3})`;
+            ctx.beginPath(); ctx.ellipse(portal.x+20, portal.y+30, 20, 30, 0, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(portal.x+20, portal.y+30, 10, 20, 0, 0, Math.PI*2); ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        // 4. 平台
+        for (let p of platforms) {
+            ctx.fillStyle = '#1f2833'; ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.fillStyle = '#66fcf1'; ctx.fillRect(p.x, p.y, p.w, 3);
+        }
+
+        // 5. 毒虫与子弹
+        for (let f of flies) {
+            if (!f.collected) {
+                let off = Math.sin(time + f.floatY) * 5;
+                ctx.fillStyle = f.isShooter ? '#ff4c4c' : '#66fcf1';
+                ctx.beginPath(); ctx.arc(f.x+10, f.y+10+off, 8, 0, Math.PI*2); ctx.fill(); // 身体
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.beginPath(); ctx.arc(f.x+2, f.y+5+off+Math.sin(time*5)*4, 5, 0, Math.PI*2); ctx.fill(); // 翅膀
+                ctx.beginPath(); ctx.arc(f.x+18, f.y+5+off+Math.sin(time*5)*4, 5, 0, Math.PI*2); ctx.fill();
+            }
+        }
+        ctx.fillStyle = '#ff4c4c';
+        for(let v of venoms) { ctx.beginPath(); ctx.arc(v.x, v.y, 5, 0, Math.PI*2); ctx.fill(); }
+
+        // 6. 太空猫主角 🐱‍🚀
+        if (player.invincibility % 10 < 5) {
+            let px = player.x, py = player.y;
+            
+            // 喷气背包
+            ctx.fillStyle = '#888'; ctx.fillRect(player.facingRight?px-5:px+35, py+15, 10, 15);
+            
+            // 宇航服身体 (白白胖胖的)
+            ctx.fillStyle = '#f0f0f0';
+            ctx.beginPath(); ctx.arc(px+20, py+28, 14, 0, Math.PI*2); ctx.fill();
+            
+            // 宇航员头盔 (透明发光)
+            ctx.fillStyle = 'rgba(200, 240, 255, 0.4)';
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(px+20, py+12, 18, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+            // 猫耳朵 (在头盔内)
+            ctx.fillStyle = '#ffa500'; // 橘猫
+            ctx.beginPath(); ctx.moveTo(px+10, py+5); ctx.lineTo(px+12, py-3); ctx.lineTo(px+16, py+2); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(px+30, py+5); ctx.lineTo(px+28, py-3); ctx.lineTo(px+24, py+2); ctx.fill();
+
+            // 猫脸
+            ctx.beginPath(); ctx.arc(px+20, py+12, 11, 0, Math.PI*2); ctx.fill(); // 橘色脑袋
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px+20, py+15, 6, 0, Math.PI*2); ctx.fill(); // 白色嘴巴部分
+            
+            // 眼睛
+            ctx.fillStyle = '#000';
+            let eyeDir = player.facingRight ? 2 : -2;
+            ctx.beginPath(); ctx.arc(px+16+eyeDir, py+10, 2, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px+24+eyeDir, py+10, 2, 0, Math.PI*2); ctx.fill();
+
+            // 小脚丫
+            ctx.fillStyle = '#ccc';
+            ctx.beginPath(); ctx.arc(px+12, py+40, 4, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px+28, py+40, 4, 0, Math.PI*2); ctx.fill();
+        }
+
+        // 7. 粒子特效
+        for (let p of particles) {
+            ctx.fillStyle = p.color; ctx.globalAlpha = p.life/20;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+</script>
+</body>
+</html>
+<!--
+```
+
+### 🚀 星际升级亮点清单：
+
+1. **🐱‍🚀 极度可爱的太空猫主角**：
+   * 纯代码绘制了**圆头圆脑的宇航服**、**透明反光的玻璃头盔**。
+   * 头盔里面藏着一只长着小尖耳的**橘猫**（跳跃和移动时眼睛会跟着方向转动）。
+   * 背后背着**小巧的喷气背包**，每次按跳跃键（二段跳），背包底下就会喷射出橘黄色的火焰粒子！
+2. **🌌 斗转星移的星球背景**：
+   * 加入了复杂的**多层视差滚动算法**：当你左右移动时，背景上百颗星星的移动速度不一样，产生极强的**空间纵深感**。
+   * 画面底部是一颗**巨大的异星**，并且带有**大大小小的陨石坑**！随着主角的移动，星球表面会缓缓转动。
+   * 每过一关，**星球的颜色就会改变**（第一关灰色月球，第二关红色火星，交替变换）。
+3. **🚪 酷炫的传送门过关机制**：
+   * 抓满虫子后，不再是干巴巴地弹出弹框，而是右上角会闪烁黄色警报：**“传送门已开启！”**
+   * 此时在场景最高的平台上，会召唤出一个**散发着紫色光芒的椭圆形“时空传送门”**（带有动态呼吸闪烁效果）。
+   * 太空猫必须**跳进这扇门里**，伴随着“嗖”的穿越音效，才会进入下一关结算！
+4. **🎨 UI 大幅精简与美化**：
+   * LOGO `SPCLAW` 被放大为 35px，加入了高亮的青色霓虹发光效果，极具未来科技感。
+   * 菜单文字做到极简（如“登录”、“去注册”、“进入星球”），更符合低龄儿童直觉。隐去了长篇故事，让视觉中心全部集中在游戏本身。
+-->

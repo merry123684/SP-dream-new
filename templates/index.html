@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPCLAW · 创想天地</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:'Microsoft YaHei','PingFang SC',sans-serif;
+    background:#f5f0e8;
+    min-height:100vh;
+    color:#3e2723;
+    padding-bottom:70px;
+}
+button,input,select,textarea{font-family:inherit}
+.hidden{display:none!important}
+
+/* 顶部导航 */
+.nav{
+    position:sticky;top:0;z-index:100;
+    background:linear-gradient(135deg,#ff9800,#f57c00);
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 16px;
+    box-shadow:0 3px 12px rgba(0,0,0,.12);
+}
+.nav-left{display:flex;align-items:center;gap:10px}
+.logo-box{
+    width:40px;height:40px;border-radius:12px;
+    background:rgba(255,255,255,.2);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;
+}
+.logo-text{line-height:1.1}
+.logo-main{font-size:20px;font-weight:900;color:#fff;letter-spacing:2px}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.78);letter-spacing:2px}
+.nav-right{display:flex;align-items:center;gap:8px}
+.user-pill{
+    display:flex;align-items:center;gap:8px;
+    background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.25);
+    padding:6px 10px;border-radius:20px;
+}
+.user-avatar{
+    width:28px;height:28px;border-radius:50%;
+    background:#fff;color:#f57c00;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;
+}
+.user-avatar.guest{background:#bdbdbd;color:#fff}
+.user-meta{line-height:1.05}
+.user-name{font-size:12px;color:#fff;font-weight:700}
+.user-class{font-size:9px;color:rgba(255,255,255,.75)}
+.nav-tag{
+    font-size:9px;font-weight:700;
+    background:#fff176;color:#f57f17;
+    padding:3px 7px;border-radius:10px;
+}
+.nav-btn{
+    border:none;cursor:pointer;
+    background:rgba(255,255,255,.18);
+    color:#fff;font-size:11px;
+    padding:6px 10px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.25);
+}
+.nav-btn:hover{background:rgba(255,255,255,.28)}
+
+/* 横幅 */
+.banner{
+    margin:14px;
+    border-radius:18px;
+    background:linear-gradient(135deg,#fff8e1,#ffe0b2);
+    border:2px solid #ffcc80;
+    padding:16px 18px;
+    display:flex;justify-content:space-between;align-items:center;
+    flex-wrap:wrap;gap:10px;
+}
+.banner-title{font-size:18px;font-weight:800;color:#e65100;margin-bottom:4px}
+.banner-desc{font-size:12px;color:#8d6e63}
+.stat-list{display:flex;gap:10px;flex-wrap:wrap}
+.stat-card{
+    min-width:74px;
+    text-align:center;
+    background:#fff;
+    border:1px solid #ffe0b2;
+    border-radius:12px;
+    padding:8px 10px;
+}
+.stat-val{font-size:18px;font-weight:900;color:#e65100}
+.stat-lbl{font-size:9px;color:#8d6e63}
+
+/* 老师标签 */
+.teacher-tabs{
+    display:flex;gap:6px;
+    overflow-x:auto;
+    padding:0 14px;
+    margin-bottom:0;
+}
+.teacher-tabs::-webkit-scrollbar{display:none}
+.teacher-tab{
+    white-space:nowrap;
+    padding:7px 14px;
+    border-radius:12px 12px 0 0;
+    background:#ffe0b2;
+    color:#795548;
+    font-size:12px;font-weight:700;
+    cursor:pointer;
+    border:2px solid transparent;
+    border-bottom:none;
+}
+.teacher-tab.active{
+    background:#fff;
+    color:#e65100;
+    border-color:#ffcc80;
+}
+.teacher-subtab{
+    white-space:nowrap;
+    padding:5px 10px;
+    border-radius:8px 8px 0 0;
+    background:#fff3e0;
+    color:#8d6e63;
+    font-size:10px;font-weight:600;
+    cursor:pointer;
+    border:1.5px solid transparent;
+    border-bottom:none;
+}
+.teacher-subtab.active{
+    background:#fff;
+    color:#e65100;
+    border-color:#ffe0b2;
+}
+
+/* 内容区 */
+.content{
+    background:#fff;
+    margin:0 14px;
+    border-radius:0 18px 18px 18px;
+    border:2px solid #ffcc80;
+    min-height:360px;
+    padding:16px;
+    box-shadow:0 4px 12px rgba(0,0,0,.04);
+}
+.teacher-head{
+    display:flex;align-items:center;gap:10px;
+    border-bottom:2px dashed #ffe0b2;
+    padding-bottom:10px;margin-bottom:12px;
+}
+.teacher-avatar{
+    width:46px;height:46px;border-radius:50%;
+    background:linear-gradient(135deg,#ff9800,#f57c00);
+    color:#fff;font-size:20px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;
+}
+.teacher-name{font-size:15px;font-weight:800;color:#4e342e}
+.teacher-desc{font-size:11px;color:#8d6e63}
+
+.sec-title{
+    margin:14px 0 10px;
+    font-size:14px;font-weight:800;color:#e65100;
+    display:flex;align-items:center;gap:8px;
+}
+.sec-title:after{
+    content:'';
+    flex:1;height:2px;
+    background:linear-gradient(90deg,#ffe0b2,transparent);
+}
+
+/* 作品卡片 */
+.item-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:12px;
+}
+.item-card{
+    background:linear-gradient(145deg,#fff8e1,#fff);
+    border:3px solid #ffe0b2;
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 3px 0 #ffcc80;
+    transition:all .18s;
+}
+.item-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 6px 0 #ffcc80,0 10px 20px rgba(0,0,0,.08);
+    border-color:#ff9800;
+}
+.item-thumb{
+    height:125px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:46px;
+    position:relative;
+    background:#eee;
+}
+.item-thumb img{
+    width:100%;height:100%;object-fit:cover;display:block;
+}
+.item-tag{
+    position:absolute;top:7px;right:7px;
+    padding:2px 8px;border-radius:10px;
+    color:#fff;font-size:9px;font-weight:800;
+}
+.tag-hot{background:linear-gradient(135deg,#ff6b6b,#ee5a24)}
+.tag-new{background:linear-gradient(135deg,#48dbfb,#0abde3)}
+.tag-flash{background:linear-gradient(135deg,#a29bfe,#6c5ce7)}
+.item-body{padding:10px 12px}
+.item-name{font-size:14px;font-weight:800;color:#4e342e;margin-bottom:2px}
+.item-author{font-size:10px;color:#8d6e63;margin-bottom:4px}
+.item-author b{color:#e65100}
+.star-row{display:flex;gap:1px;margin-bottom:6px}
+.star-on{font-size:12px;color:#ffd700}
+.star-off{font-size:12px;color:#ddd}
+.item-meta{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:10px;color:#a1887f;margin-bottom:7px;
+}
+.best-score{color:#e65100;font-weight:700}
+.item-btn{
+    width:100%;
+    border:none;cursor:pointer;
+    background:linear-gradient(135deg,#ff9800,#f57c00);
+    color:#fff;font-size:12px;font-weight:700;
+    padding:8px;border-radius:9px;
+    box-shadow:0 2px 0 #e65100;
+}
+.item-btn:hover{opacity:.95}
+
+/* 视频卡片 */
+.video-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:12px;
+}
+.video-card{
+    background:linear-gradient(145deg,#fff8e1,#fff);
+    border:3px solid #ffe0b2;
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 3px 0 #ffcc80;
+    transition:all .18s;
+}
+.video-card:hover{transform:translateY(-3px)}
+.video-thumb{
+    height:120px;position:relative;
+    background:#3e2723;
+    display:flex;align-items:center;justify-content:center;
+}
+.video-thumb img{width:100%;height:100%;object-fit:cover}
+.play-icon{
+    width:42px;height:42px;border-radius:50%;
+    background:rgba(255,255,255,.92);
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;
+}
+.video-body{padding:10px 12px}
+.video-name{font-size:13px;font-weight:700;color:#4e342e;margin-bottom:3px}
+.video-author{font-size:10px;color:#8d6e63}
+.empty{text-align:center;color:#a1887f;font-size:12px;padding:18px}
+
+/* 底部导航 */
+.bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;
+    background:#fff;
+    border-top:2px solid #ffe0b2;
+    display:flex;justify-content:space-around;
+    padding:6px 0;
+    z-index:99;
+}
+.bottom-item{
+    text-align:center;cursor:pointer;
+    padding:3px 12px;border-radius:10px;
+}
+.bottom-item.active{background:#fff3e0}
+.bottom-icon{font-size:18px}
+.bottom-text{font-size:9px;font-weight:600;color:#795548}
+.bottom-item.active .bottom-text{color:#e65100}
+
+/* 通用弹窗 */
+.overlay{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,.55);
+    display:flex;align-items:center;justify-content:center;
+    z-index:2000;
+    backdrop-filter:blur(4px);
+}
+.modal{
+    width:92%;max-width:420px;
+    max-height:88vh;overflow-y:auto;overflow-x:hidden;
+    background:linear-gradient(145deg,#fff8e1,#fff);
+    border:4px solid #ffb300;
+    border-radius:24px;
+    padding:24px;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+.modal::-webkit-scrollbar{width:4px}
+.modal::-webkit-scrollbar-thumb{background:#d7ccc8;border-radius:2px}
+.modal h2{
+    text-align:center;
+    font-size:20px;font-weight:800;
+    color:#e65100;
+    margin-bottom:14px;
+}
+.m-label{
+    display:block;
+    font-size:11px;font-weight:700;
+    color:#795548;
+    margin:10px 0 4px;
+}
+.m-input,.m-select,.m-textarea{
+    width:100%;
+    padding:10px 12px;
+    border:2px solid #ffe0b2;
+    border-radius:10px;
+    font-size:14px;
+    outline:none;
+    background:#fff;
+}
+.m-input:focus,.m-select:focus,.m-textarea:focus{border-color:#ff9800}
+.m-textarea{min-height:64px;resize:vertical}
+.m-row{display:flex;gap:8px;margin-top:14px}
+.m-btn{
+    flex:1;border:none;cursor:pointer;
+    padding:10px;border-radius:10px;
+    font-size:14px;font-weight:700;
+}
+.m-btn-p{
+    background:linear-gradient(135deg,#ff9800,#f57c00);
+    color:#fff;
+    box-shadow:0 3px 0 #e65100;
+}
+.m-btn-s{
+    background:#fff3e0;
+    color:#e65100;
+    border:2px solid #ffcc80;
+}
+.m-btn:hover{opacity:.95}
+.m-err{font-size:11px;color:#d32f2f;text-align:center;min-height:16px;margin-top:6px}
+.m-ok{font-size:11px;color:#2e7d32;text-align:center;min-height:16px;margin-top:6px}
+.guest-btn-wrap{text-align:center;margin-top:10px}
+.guest-btn-wrap button{
+    border:2px dashed #d7ccc8;
+    border-radius:18px;
+    background:none;
+    color:#8d6e63;
+    padding:6px 16px;
+    font-size:12px;
+    cursor:pointer;
+}
+.guest-btn-wrap button:hover{background:#efebe9}
+
+/* 管理区 */
+.adm-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.adm-tabs::-webkit-scrollbar{display:none}
+.adm-tab{
+    padding:6px 12px;border-radius:16px;
+    font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;
+    background:#fff3e0;color:#795548;
+}
+.adm-tab.active{background:#ff9800;color:#fff}
+.adm-list{max-height:260px;overflow-y:auto}
+.adm-item{
+    display:flex;justify-content:space-between;align-items:center;
+    background:#fff8e1;border:1px solid #ffe0b2;border-radius:10px;
+    padding:8px 10px;margin-bottom:6px;
+}
+.adm-name{font-size:12px;font-weight:700;color:#4e342e}
+.adm-sub{font-size:10px;color:#8d6e63}
+.adm-actions{display:flex;gap:4px}
+.mini-btn{
+    border:none;cursor:pointer;
+    border-radius:6px;padding:4px 7px;
+    font-size:10px;font-weight:700;
+}
+.btn-edit{background:#e3f2fd;color:#1565c0;border:1px solid #90caf9}
+.btn-del{background:#ffebee;color:#c62828;border:1px solid #ef9a9a}
+
+/* 排行榜 */
+.lb-tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:6px;flex-wrap:nowrap;min-width:0}
+.lb-tabs::-webkit-scrollbar{height:6px}
+.lb-tabs::-webkit-scrollbar-track{background:#fff3e0;border-radius:3px}
+.lb-tabs::-webkit-scrollbar-thumb{background:#ffb300;border-radius:3px}
+.lb-tab{
+    white-space:nowrap;
+    padding:5px 12px;border-radius:16px;
+    font-size:11px;font-weight:700;
+    background:#fff3e0;color:#795548;cursor:pointer;
+}
+.lb-tab.active{background:#ff9800;color:#fff}
+.lb-list{max-height:280px;overflow-y:auto}
+.lb-row{
+    display:flex;align-items:center;
+    padding:7px 8px;border-radius:8px;margin-bottom:4px;
+}
+.lb-row:nth-child(odd){background:#fff8e1}
+.lb-rank{
+    width:24px;height:24px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:800;
+    margin-right:8px;
+}
+.r1{background:linear-gradient(135deg,#ffd600,#ff9800);color:#fff}
+.r2{background:linear-gradient(135deg,#bdbdbd,#9e9e9e);color:#fff}
+.r3{background:linear-gradient(135deg,#ff8a65,#e64a19);color:#fff}
+.rn{background:#efebe9;color:#8d6e63}
+.lb-info{flex:1}
+.lb-name{font-size:12px;font-weight:700;color:#4e342e}
+.lb-class{font-size:9px;color:#a1887f}
+.lb-score{font-size:13px;font-weight:800;color:#e65100}
+
+/* 个人中心 */
+.profile{text-align:center}
+.profile-avatar{
+    width:60px;height:60px;border-radius:50%;
+    background:linear-gradient(135deg,#ff9800,#f57c00);
+    color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px;font-weight:800;
+    margin:0 auto 8px;
+}
+.profile-name{font-size:18px;font-weight:800;color:#4e342e}
+.profile-class{font-size:12px;color:#8d6e63;margin-bottom:10px}
+.profile-stats{display:flex;justify-content:center;gap:14px;margin-bottom:12px}
+.p-stat-val{font-size:18px;font-weight:900;color:#e65100}
+.p-stat-lbl{font-size:9px;color:#8d6e63}
+.profile-row{
+    display:flex;justify-content:space-between;
+    background:#fff8e1;border:1px solid #ffe0b2;border-radius:8px;
+    padding:6px 10px;margin-bottom:4px;
+}
+.profile-game{font-size:12px;font-weight:600;color:#4e342e}
+.profile-score{font-size:13px;font-weight:800;color:#e65100}
+
+/* emoji/color */
+.emoji-picker{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.emoji-opt{
+    font-size:22px;padding:4px;border-radius:8px;
+    border:2px solid transparent;cursor:pointer;
+}
+.emoji-opt.picked{border-color:#ff9800;background:#ffe0b2}
+.color-picker{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.color-opt{
+    width:28px;height:28px;border-radius:8px;
+    border:3px solid transparent;cursor:pointer;
+}
+.color-opt.picked{border-color:#4e342e}
+.ss-preview{
+    width:90px;height:56px;overflow:hidden;
+    border:2px dashed #ffe0b2;border-radius:10px;
+    background:#fff8e1;
+    display:flex;align-items:center;justify-content:center;
+    font-size:10px;color:#a1887f;flex-shrink:0;
+}
+.ss-preview img{width:100%;height:100%;object-fit:cover}
+
+/* 悬浮管理按钮 */
+.admin-fab{
+    position:fixed;right:14px;bottom:76px;
+    width:48px;height:48px;border-radius:50%;
+    background:linear-gradient(135deg,#ff6b6b,#ee5a24);
+    color:#fff;font-size:20px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(238,90,36,.4);
+    cursor:pointer;z-index:90;
+}
+.admin-fab:hover{transform:scale(1.05)}
+
+/* 截图缩略图 */
+.ss-thumb{width:32px;height:32px;border-radius:6px;object-fit:cover;cursor:pointer;border:2px solid #ffe0b2;transition:all .15s}
+.ss-thumb:hover{transform:scale(2.5);z-index:10;position:relative;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.btn-ss-upload{font-size:9px;padding:2px 8px;border-radius:10px;background:#fff3e0;color:#e65100;border:1px solid #ffcc80;cursor:pointer;white-space:nowrap}
+.btn-ss-upload:hover{background:#ffe0b2}
+
+/* iframe游戏 */
+.game-frame{
+    position:fixed;inset:0;background:#000;z-index:3000;
+    display:flex;flex-direction:column;
+}
+.game-bar{
+    background:linear-gradient(135deg,#ff9800,#f57c00);
+    padding:6px 15px;
+    display:flex;justify-content:space-between;align-items:center;
+}
+.game-title{font-size:13px;font-weight:700;color:#fff}
+.game-close{
+    background:rgba(255,255,255,.2);
+    color:#fff;border:1px solid rgba(255,255,255,.3);
+    border-radius:10px;padding:4px 12px;font-size:11px;cursor:pointer;
+}
+.game-close:hover{background:rgba(255,255,255,.3)}
+.game-iframe{flex:1;width:100%;border:none}
+.footer{text-align:center;padding:16px;font-size:9px;color:#a1887f}
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<div class="nav hidden" id="mainNav">
+    <div class="nav-left">
+        <div class="logo-box">🐾</div>
+        <div class="logo-text">
+            <div class="logo-main">SPCLAW</div>
+            <div class="logo-sub">创 想 天 地</div>
+        </div>
+    </div>
+    <div class="nav-right">
+        <div class="user-pill">
+            <div class="user-avatar" id="navAvatar">U</div>
+            <div class="user-meta">
+                <div class="user-name" id="navName">用户</div>
+                <div class="user-class" id="navClass"></div>
+            </div>
+        </div>
+        <span class="nav-tag hidden" id="navAdminTag">管理员</span>
+        <button class="nav-btn hidden" id="navLoginBtn" onclick="guestToLogin()">登录</button>
+        <button class="nav-btn" onclick="doLogout()">退出</button>
+    </div>
+</div>
+
+<!-- 登录 -->
+<div class="overlay hidden" id="loginScreen">
+    <div class="modal">
+        <div style="text-align:center;margin-bottom:10px">
+            <div style="font-size:36px">🐾</div>
+            <div style="font-size:24px;font-weight:900;letter-spacing:4px;color:#e65100">SPCLAW</div>
+            <div style="font-size:10px;color:#a1887f;letter-spacing:3px">创 想 天 地</div>
+        </div>
+        <h2>欢迎登录</h2>
+        <label class="m-label">用户名</label>
+        <input class="m-input" id="loginUser" type="text" placeholder="输入用户名" autocomplete="off">
+        <label class="m-label">密码</label>
+        <input class="m-input" id="loginPass" type="password" placeholder="输入密码">
+        <div class="m-err" id="loginErr"></div>
+        <div class="m-row">
+            <button class="m-btn m-btn-s" onclick="showRegister()">注册</button>
+            <button class="m-btn m-btn-p" onclick="doLogin()">登录</button>
+        </div>
+        <div class="guest-btn-wrap">
+            <button onclick="guestLogin()">🎮 免登录体验</button>
+        </div>
+    </div>
+</div>
+
+<!-- 注册 -->
+<div class="overlay hidden" id="regScreen">
+    <div class="modal">
+        <h2>📝 新用户注册</h2>
+        <label class="m-label">用户名</label>
+        <input class="m-input" id="regUser" type="text" placeholder="取一个好听的名字">
+        <label class="m-label">班级</label>
+        <select class="m-select" id="regClass"></select>
+        <label class="m-label">密码（默认123）</label>
+        <input class="m-input" id="regPass" type="password" value="123">
+        <div class="m-err" id="regErr"></div>
+        <div class="m-row">
+            <button class="m-btn m-btn-s" onclick="showLogin()">返回</button>
+            <button class="m-btn m-btn-p" onclick="doRegister()">注册</button>
+        </div>
+    </div>
+</div>
+
+<!-- 主页面 -->
+<div class="hidden" id="mainPage">
+    <div class="banner">
+        <div class="banner-left">
+            <div class="banner-title" id="welcomeText">👋 欢迎！</div>
+            <div class="banner-desc">今天想探索什么作品呢？</div>
+        </div>
+        <div class="stat-list">
+            <div class="stat-card"><div class="stat-val" id="statUsers">0</div><div class="stat-lbl">👤 注册</div></div>
+            <div class="stat-card"><div class="stat-val" id="statPlays">0</div><div class="stat-lbl">🎮 游玩</div></div>
+            <div class="stat-card"><div class="stat-val" id="statItems">0</div><div class="stat-lbl">📦 作品</div></div>
+        </div>
+    </div>
+
+    <div class="teacher-tabs" id="teacherTabs"></div>
+    <div class="content" id="mainContent"></div>
+    <div class="footer">SPCLAW · 创想天地 © 2025</div>
+</div>
+
+<!-- 底部导航 -->
+<div class="bottom-nav hidden" id="bottomNav">
+    <div class="bottom-item active" onclick="switchPage('home',this)">
+        <div class="bottom-icon">🏠</div>
+        <div class="bottom-text">首页</div>
+    </div>
+    <div class="bottom-item" onclick="switchPage('lb',this)">
+        <div class="bottom-icon">🏆</div>
+        <div class="bottom-text">排行</div>
+    </div>
+    <div class="bottom-item" onclick="showManualScore()">
+        <div class="bottom-icon">✏️</div>
+        <div class="bottom-text">提交</div>
+    </div>
+    <div class="bottom-item" onclick="switchPage('profile',this)">
+        <div class="bottom-icon">👤</div>
+        <div class="bottom-text">我的</div>
+    </div>
+</div>
+
+<!-- 排行榜 -->
+<div class="overlay hidden" id="lbScreen">
+    <div class="modal">
+        <h2>🏆 排行榜</h2>
+        <div class="lb-tabs" id="lbTabs"></div>
+        <div class="lb-list" id="lbList"></div>
+        <div class="m-row"><button class="m-btn m-btn-s" onclick="closeLB()" style="flex:1">关闭</button></div>
+    </div>
+</div>
+
+<!-- 手动提交分数 -->
+<div class="overlay hidden" id="manualScoreScreen">
+    <div class="modal">
+        <h2>✏️ 提交分数</h2>
+        <label class="m-label">选择作品</label>
+        <select class="m-select" id="msItemSelect"><option value="">请选择作品</option></select>
+        <label class="m-label">分数</label>
+        <input class="m-input" id="msScore" type="number" min="0" placeholder="输入你的最高分">
+        <label class="m-label">截图（可选）</label>
+        <div style="display:flex;align-items:center;gap:8px">
+            <input type="file" id="msScreenshot" accept="image/*" style="display:none" onchange="previewMsScreenshot(this)">
+            <button class="m-btn m-btn-s" onclick="document.getElementById('msScreenshot').click()" style="flex:1">📷 选择截图</button>
+            <div class="ss-preview" id="msPreview" style="display:none"><img id="msPreviewImg"></div>
+        </div>
+        <div class="m-err" id="msErr"></div>
+        <div class="m-row">
+            <button class="m-btn m-btn-p" onclick="submitManualScore()">✅ 提交</button>
+            <button class="m-btn m-btn-s" onclick="closeManualScore()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 个人中心 -->
+<div class="overlay hidden" id="profileScreen">
+    <div class="modal">
+        <div id="profileContent"></div>
+        <div class="m-row"><button class="m-btn m-btn-s" onclick="closeProfile()" style="flex:1">关闭</button></div>
+    </div>
+</div>
+
+<!-- 管理员后台 -->
+<div class="overlay hidden" id="adminScreen">
+    <div class="modal" style="max-width:460px">
+        <h2>⚙️ 管理后台</h2>
+        <div class="adm-tabs">
+            <div class="adm-tab active" id="tabUsers" onclick="switchAdminTab('users',this)">👤 用户</div>
+            <div class="adm-tab" id="tabItems" onclick="switchAdminTab('items',this)">🎮 作品</div>
+            <div class="adm-tab" id="tabTeachers" onclick="switchAdminTab('teachers',this)">👨‍🏫 老师</div>
+        </div>
+        <div id="adminBody"></div>
+        <div class="m-row"><button class="m-btn m-btn-s" onclick="closeAdmin()" style="flex:1">关闭</button></div>
+    </div>
+</div>
+
+<!-- 上传/编辑作品 -->
+<div class="overlay hidden" id="itemScreen">
+    <div class="modal">
+        <h2 id="itemScreenTitle">📤 上传作品</h2>
+        <input type="hidden" id="editItemId" value="">
+
+        <label class="m-label">作品名称 *</label>
+        <input class="m-input" id="itemName" type="text" placeholder="比如：太空大战">
+
+        <label class="m-label">制作者 *</label>
+        <input class="m-input" id="itemAuthor" type="text" placeholder="谁做的">
+
+        <label class="m-label">所属老师（可选）</label>
+        <select class="m-select" id="itemTeacher"></select>
+
+        <label class="m-label">作品类型 *</label>
+        <select class="m-select" id="itemType" onchange="onItemTypeChange()">
+            <option value="game">🎮 HTML游戏（记成绩）</option>
+            <option value="flash">🎬 Flash/SWF（下载，不排行）</option>
+            <option value="video">📹 视频（不排行）</option>
+        </select>
+
+        <label class="m-label">作品文件 *</label>
+        <div style="display:flex;gap:8px;align-items:center">
+            <input class="m-input" id="itemFileName" type="text" readonly placeholder="点右边选择文件" style="flex:1">
+            <button class="m-btn m-btn-p" style="flex:0;padding:10px 14px;font-size:12px" onclick="document.getElementById('itemFile').click()">📁 选择</button>
+        </div>
+        <input type="file" id="itemFile" class="hidden" onchange="onItemFileSelected(this)">
+        <div style="font-size:10px;color:#a1887f;margin-top:4px" id="itemFileHint">支持 .html .htm</div>
+
+        <label class="m-label">截图（可选）</label>
+        <div style="display:flex;gap:8px;align-items:center">
+            <div class="ss-preview" id="ssPreview">无截图</div>
+            <div style="flex:1">
+                <button class="m-btn m-btn-s" style="padding:6px 10px;font-size:11px;width:100%;margin-bottom:4px" onclick="document.getElementById('itemScreenshot').click()">🖼️ 选择截图</button>
+                <button class="m-btn m-btn-s" style="padding:5px 10px;font-size:10px;width:100%" onclick="clearScreenshot()">清除截图</button>
+            </div>
+        </div>
+        <input type="file" id="itemScreenshot" class="hidden" accept="image/*" onchange="onScreenshotSelected(this)">
+
+        <label class="m-label">简介（可选）</label>
+        <textarea class="m-textarea" id="itemDesc" placeholder="简单描述一下"></textarea>
+
+        <label class="m-label">选择图标（无截图时显示）</label>
+        <div class="emoji-picker" id="emojiPicker"></div>
+
+        <label class="m-label">选择背景色</label>
+        <div class="color-picker" id="colorPicker"></div>
+
+        <div class="m-err" id="itemErr"></div>
+        <div class="m-row">
+            <button class="m-btn m-btn-s" onclick="closeItemScreen()">取消</button>
+            <button class="m-btn m-btn-p" onclick="saveItem()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 添加老师 -->
+<div class="overlay hidden" id="teacherScreen">
+    <div class="modal">
+        <h2>👨‍🏫 添加老师</h2>
+        <label class="m-label">老师名称</label>
+        <input class="m-input" id="teacherName" type="text" placeholder="例如：张老师">
+        <label class="m-label">简介</label>
+        <input class="m-input" id="teacherDesc" type="text" placeholder="例如：信息技术">
+        <div class="m-err" id="teacherErr"></div>
+        <div class="m-row">
+            <button class="m-btn m-btn-s" onclick="closeTeacherScreen()">取消</button>
+            <button class="m-btn m-btn-p" onclick="saveTeacher()">添加</button>
+        </div>
+    </div>
+</div>
+
+<!-- 改密码 -->
+<div class="overlay hidden" id="passwordScreen">
+    <div class="modal">
+        <h2>🔑 修改密码</h2>
+        <label class="m-label">用户：<span id="pwdUserName" style="color:#e65100"></span></label>
+        <label class="m-label">新密码</label>
+        <input class="m-input" id="pwdInput" type="password">
+        <div class="m-ok" id="pwdMsg"></div>
+        <div class="m-row">
+            <button class="m-btn m-btn-s" onclick="closePasswordScreen()">取消</button>
+            <button class="m-btn m-btn-p" onclick="savePassword()">确认</button>
+        </div>
+    </div>
+</div>
+
+<!-- 管理员按钮 -->
+<div class="admin-fab hidden" id="adminFab" onclick="showAdmin()">⚙️</div>
+
+<!-- 游戏iframe -->
+<div class="game-frame hidden" id="gameFrame">
+    <div class="game-bar">
+        <div class="game-title" id="gameTitle">游戏</div>
+        <button class="game-close" onclick="closeGame()">✕ 返回平台</button>
+    </div>
+    <iframe class="game-iframe" id="gameIframe" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+</div>
+
+<script>
+// =====================================================
+// SPCLAW 前端
+// =====================================================
+var EMOJIS = ['🎮','🎯','🎨','🚀','⭐','🔥','💎','🐱','🐶','🐰','🦊','🐻','🐼','🐸','🦁','🐯','🎪','🎵','📚','🧩','🏆','💡','🌟','🎲','🃏','🎭','🎬','🏃','🛡️','⚔️','💣','🌈'];
+var COLORS = ['#ff6b6b','#ff9ff3','#feca57','#ff9f43','#55efc4','#48dbfb','#a29bfe','#fd79a8','#00b894','#0abde3','#6c5ce7','#e17055','#00cec9','#fab1a0','#74b9ff','#dfe6e9'];
+
+var currentUser = null;
+var isGuest = false;
+var teachers = [];
+var items = [];
+var selectedTeacher = 'all';
+var selectedSubTeacher = null;
+var currentAdminTab = 'users';
+var pickedEmoji = '🎮';
+var pickedColor = '#ff6b6b';
+var selectedScreenshotData = '';
+var editingItem = null;
+var editingUserId = 0;
+var lbCurrentItemId = 0;
+
+// 兼容性：简单AJAX工具
+function api(method, url, data, callback, isForm){
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    if(!isForm){
+        xhr.setRequestHeader('Content-Type', 'application/json;charset=UTF-8');
+    }
+    xhr.onreadystatechange = function(){
+        if(xhr.readyState === 4){
+            try{
+                var res = JSON.parse(xhr.responseText || '{}');
+                callback(res);
+            }catch(e){
+                callback({ok:false,msg:'服务器返回异常'});
+            }
+        }
+    };
+    if(isForm){
+        xhr.send(data);
+    }else{
+        xhr.send(data ? JSON.stringify(data) : null);
+    }
+}
+
+function show(el){ if(typeof el==='string') el=document.getElementById(el); if(el) el.classList.remove('hidden'); }
+function hide(el){ if(typeof el==='string') el=document.getElementById(el); if(el) el.classList.add('hidden'); }
+
+function hideAllOverlays(){
+    ['loginScreen','regScreen','lbScreen','profileScreen','adminScreen','itemScreen','teacherScreen','passwordScreen','gameFrame'].forEach(function(id){
+        hide(id);
+    });
+}
+
+function initClassOptions(){
+    var s = document.getElementById('regClass');
+    s.innerHTML = '<option value="">--选择班级--</option>';
+    for(var g=1; g<=6; g++){
+        for(var c=1; c<=6; c++){
+            s.innerHTML += '<option value="'+g+'0'+c+'">'+g+'年级'+c+'班</option>';
+        }
+    }
+}
+
+function fmtClass(v){
+    if(!v || v === '管理员') return v || '';
+    return v.charAt(0)+'年级'+parseInt(v.substring(1),10)+'班';
+}
+
+// ---------------- 登录/注册 ----------------
+function showLogin(){
+    hideAllOverlays();
+    hide('mainNav'); hide('mainPage'); hide('bottomNav'); hide('adminFab');
+    show('loginScreen');
+    document.getElementById('loginErr').innerHTML = '';
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+}
+function showRegister(){
+    hide('loginScreen'); show('regScreen');
+    initClassOptions();
+    document.getElementById('regErr').innerHTML = '';
+    document.getElementById('regUser').value = '';
+    document.getElementById('regPass').value = '123';
+}
+function doLogin(){
+    var u = document.getElementById('loginUser').value.replace(/^\s+|\s+$/g,'');
+    var p = document.getElementById('loginPass').value;
+    if(!u){ document.getElementById('loginErr').innerHTML='请输入用户名'; return; }
+    if(!p){ document.getElementById('loginErr').innerHTML='请输入密码'; return; }
+    api('POST','/api/login',{username:u,password:p},function(res){
+        if(!res.ok){ document.getElementById('loginErr').innerHTML = res.msg || '登录失败'; return; }
+        currentUser = res.user;
+        isGuest = false;
+        enterPlatform();
+    });
+}
+function doRegister(){
+    var u = document.getElementById('regUser').value.replace(/^\s+|\s+$/g,'');
+    var c = document.getElementById('regClass').value;
+    var p = document.getElementById('regPass').value || '123';
+    if(!u){ document.getElementById('regErr').innerHTML='请输入用户名'; return; }
+    if(u.length<2){ document.getElementById('regErr').innerHTML='用户名至少2个字符'; return; }
+    if(!c){ document.getElementById('regErr').innerHTML='请选择班级'; return; }
+    api('POST','/api/register',{username:u,password:p,className:c},function(res){
+        if(!res.ok){ document.getElementById('regErr').innerHTML = res.msg || '注册失败'; return; }
+        currentUser = res.user;
+        isGuest = false;
+        enterPlatform();
+    });
+}
+function guestLogin(){
+    currentUser = {id:0, username:'游客', className:'', isAdmin:false};
+    isGuest = true;
+    enterPlatform();
+}
+function guestToLogin(){ showLogin(); }
+function doLogout(){ currentUser=null; isGuest=false; showLogin(); }
+
+// ---------------- 进入平台 ----------------
+function enterPlatform(){
+    hideAllOverlays();
+    show('mainNav'); show('mainPage'); show('bottomNav');
+    updateNav();
+    loadBaseData(function(){
+        renderHome();
+        if(currentUser && currentUser.isAdmin && !isGuest) show('adminFab');
+        else hide('adminFab');
+    });
+}
+
+function updateNav(){
+    if(isGuest){
+        document.getElementById('navAvatar').innerHTML = '👤';
+        document.getElementById('navAvatar').className = 'user-avatar guest';
+        document.getElementById('navName').innerHTML = '游客';
+        document.getElementById('navClass').innerHTML = '';
+        hide('navAdminTag');
+        show('navLoginBtn');
+        document.getElementById('welcomeText').innerHTML = '👋 欢迎体验！';
+    }else{
+        document.getElementById('navAvatar').innerHTML = currentUser.username.charAt(0).toUpperCase();
+        document.getElementById('navAvatar').className = 'user-avatar';
+        document.getElementById('navName').innerHTML = currentUser.username;
+        document.getElementById('navClass').innerHTML = fmtClass(currentUser.className);
+        if(currentUser.isAdmin) show('navAdminTag'); else hide('navAdminTag');
+        hide('navLoginBtn');
+        document.getElementById('welcomeText').innerHTML = '👋 欢迎回来，'+currentUser.username+'！';
+    }
+}
+
+// ---------------- 数据加载 ----------------
+function loadBaseData(callback){
+    api('GET','/api/teachers',null,function(res1){
+        teachers = res1.ok ? res1.teachers : [];
+        api('GET','/api/items',null,function(res2){
+            items = res2.ok ? res2.items : [];
+            api('GET','/api/stats',null,function(res3){
+                if(res3.ok){
+                    document.getElementById('statUsers').innerHTML = res3.users || 0;
+                    document.getElementById('statPlays').innerHTML = res3.plays || 0;
+                    document.getElementById('statItems').innerHTML = items.length;
+                }
+                if(callback) callback();
+            });
+        });
+    });
+}
+
+// ---------------- 首页 ----------------
+function renderHome(){
+    renderTeacherTabs();
+    renderTeacherContent(selectedTeacher || 'all');
+}
+
+function getTeacherChildren(parentId){
+    var ids = [];
+    for(var i=0;i<teachers.length;i++){
+        if(String(teachers[i].parent_id)===String(parentId)) ids.push(teachers[i].id);
+    }
+    return ids;
+}
+function isItemOfTeacher(item,teacherId){
+    // item belongs to teacher if teacher_id matches directly or via child
+    if(String(item.teacher_id)===String(teacherId)) return true;
+    var children = getTeacherChildren(teacherId);
+    for(var i=0;i<children.length;i++){
+        if(String(item.teacher_id)===String(children[i])) return true;
+    }
+    return false;
+}
+function renderTeacherTabs(){
+    var box = document.getElementById('teacherTabs');
+    var html = '<div class="teacher-tab '+(selectedTeacher==='all'?'active':'')+'" onclick="chooseTeacher(\'all\',this)">🌟 全部</div>';
+    for(var i=0;i<teachers.length;i++){
+        if(teachers[i].parent_id) continue; // skip sub-categories (shown as sub-tabs)
+        html += '<div class="teacher-tab '+(selectedTeacher===String(teachers[i].id)?'active':'')+'" onclick="chooseTeacher(\''+teachers[i].id+'\',this)">'+teachers[i].avatar+' '+escapeHtml(teachers[i].name)+'</div>';
+    }
+    box.innerHTML = html;
+    renderSubTabs();
+}
+function renderSubTabs(){
+    var box = document.getElementById('teacherTabs');
+    // remove existing sub-tabs
+    var oldSubs = box.querySelectorAll('.teacher-subtab');
+    for(var i=0;i<oldSubs.length;i++) oldSubs[i].remove();
+
+    if(selectedTeacher==='all') return;
+    var children = getTeacherChildren(selectedTeacher);
+    if(!children.length) return;
+
+    // find the parent teacher info
+    var parentName = '';
+    for(var i=0;i<teachers.length;i++){
+        if(String(teachers[i].id)===String(selectedTeacher)){ parentName = teachers[i].name; break; }
+    }
+    // Add "全部" sub-tab for this teacher
+    var subHtml = '<div class="teacher-subtab '+(selectedSubTeacher===null?'active':'')+'" onclick="chooseSubTeacher(null,this)" style="margin-left:12px">📦 全部</div>';
+    for(var j=0;j<children.length;j++){
+        for(var k=0;k<teachers.length;k++){
+            if(String(teachers[k].id)===String(children[j])){
+                subHtml += '<div class="teacher-subtab '+(selectedSubTeacher===children[j]?'active':'')+'" onclick="chooseSubTeacher('+children[j]+',this)">'+teachers[k].avatar+' '+escapeHtml(teachers[k].name)+'</div>';
+                break;
+            }
+        }
+    }
+    box.innerHTML += subHtml;
+}
+
+function chooseTeacher(id, el){
+    selectedTeacher = String(id);
+    selectedSubTeacher = null;
+    var tabs = document.getElementsByClassName('teacher-tab');
+    for(var i=0;i<tabs.length;i++) tabs[i].classList.remove('active');
+    if(el) el.classList.add('active');
+    renderTeacherContent(id);
+    renderSubTabs();
+}
+function chooseSubTeacher(id, el){
+    selectedSubTeacher = id===null ? null : id;
+    var subs = document.getElementsByClassName('teacher-subtab');
+    for(var i=0;i<subs.length;i++) subs[i].classList.remove('active');
+    if(el) el.classList.add('active');
+    renderTeacherContent(selectedTeacher);
+}
+
+function renderTeacherContent(id){
+    var teacher = null;
+    if(id !== 'all'){
+        for(var i=0;i<teachers.length;i++) if(String(teachers[i].id)===String(id)) teacher = teachers[i];
+    }
+
+    var gameList = [];
+    var videoList = [];
+    for(var j=0;j<items.length;j++){
+        if(id==='all'){
+            if(items[j].item_type === 'video') videoList.push(items[j]);
+            else gameList.push(items[j]);
+        }else if(selectedSubTeacher !== null){
+            // filter by specific sub-category
+            if(String(items[j].teacher_id)===String(selectedSubTeacher)){
+                if(items[j].item_type === 'video') videoList.push(items[j]);
+                else gameList.push(items[j]);
+            }
+        }else if(isItemOfTeacher(items[j], id)){
+            if(items[j].item_type === 'video') videoList.push(items[j]);
+            else gameList.push(items[j]);
+        }
+    }
+
+    var html = '';
+
+    if(teacher){
+        html += '<div class="teacher-head">';
+        html += '<div class="teacher-avatar">'+teacher.avatar+'</div>';
+        html += '<div><div class="teacher-name">'+escapeHtml(teacher.name)+'</div><div class="teacher-desc">'+escapeHtml(teacher.description || '')+' · '+gameList.length+' 个作品 · '+videoList.length+' 个视频</div></div>';
+        html += '</div>';
+    }
+
+    html += '<div class="sec-title">🎮 作品</div>';
+    if(!gameList.length){
+        html += '<div class="empty">暂无作品</div>';
+    }else{
+        html += '<div class="item-grid">';
+        for(var k=0;k<gameList.length;k++){
+            html += renderItemCard(gameList[k]);
+        }
+        html += '</div>';
+    }
+
+    if(videoList.length){
+        html += '<div class="sec-title">📹 视频</div><div class="video-grid">';
+        for(var m=0;m<videoList.length;m++){
+            html += renderVideoCard(videoList[m]);
+        }
+        html += '</div>';
+    }
+
+    document.getElementById('mainContent').innerHTML = html;
+}
+
+function renderItemCard(g){
+    var bestHtml = '';
+    if(currentUser && !isGuest && g.track_score){
+        bestHtml = '<span class="best-score" id="best_'+g.id+'">最高分: ...</span>';
+        loadMyBest(g.id);
+    }
+
+    var tagHtml = '';
+    if(g.item_type === 'flash') tagHtml = '<div class="item-tag tag-flash">🎬Flash</div>';
+    else if(g.tag === 'hot') tagHtml = '<div class="item-tag tag-hot">🔥HOT</div>';
+    else if(g.tag === 'new') tagHtml = '<div class="item-tag tag-new">✨NEW</div>';
+
+    var thumb = '';
+    if(g.screenshot){
+        thumb = '<div class="item-thumb">'+tagHtml+'<img src="/'+g.screenshot+'" alt=""></div>';
+    }else{
+        thumb = '<div class="item-thumb" style="background:linear-gradient(135deg,'+g.color+','+hexToRgba(g.color,0.55)+')">'+tagHtml+escapeHtml(g.emoji || '🎮')+'</div>';
+    }
+
+    var btnText = '开始';
+    if(g.item_type === 'flash') btnText = '下载作品';
+    if(g.item_type === 'video') btnText = '播放';
+
+    var html = '';
+    html += '<div class="item-card">';
+    html += thumb;
+    html += '<div class="item-body">';
+    html += '<div class="item-name">'+escapeHtml(g.name)+'</div>';
+    html += '<div class="item-author">制作者：<b>'+escapeHtml(g.author || '')+'</b></div>';
+    html += '<div class="star-row">'+renderStars(g.stars || 4)+'</div>';
+    html += '<div class="item-meta"><span>🎮 '+(g.plays || 0)+' 次</span>'+bestHtml+'</div>';
+    html += '<button class="item-btn" onclick="openItem('+g.id+')">'+btnText+'</button>';
+    html += '</div></div>';
+    return html;
+}
+
+function renderVideoCard(v){
+    var thumb = '';
+    if(v.screenshot){
+        thumb = '<div class="video-thumb"><img src="/'+v.screenshot+'" alt=""><div class="play-icon">▶</div></div>';
+    }else{
+        thumb = '<div class="video-thumb" style="background:linear-gradient(135deg,'+v.color+',#2d3436)"><div class="play-icon">▶</div></div>';
+    }
+    var html = '';
+    html += '<div class="video-card" onclick="window.open(\'/'+v.file_path+'\',\'_blank\')">';
+    html += thumb;
+    html += '<div class="video-body"><div class="video-name">'+escapeHtml(v.name)+'</div><div class="video-author">'+escapeHtml(v.author || '')+'</div></div>';
+    html += '</div>';
+    return html;
+}
+
+function renderStars(n){
+    var h='',i;
+    for(i=0;i<5;i++) h += '<span class="'+(i<n?'star-on':'star-off')+'">★</span>';
+    return h;
+}
+
+function loadMyBest(itemId){
+    if(!currentUser || isGuest) return;
+    api('GET','/api/scores/'+currentUser.id,null,function(res){
+        if(!res.ok) return;
+        var score = 0, i;
+        for(i=0;i<res.scores.length;i++){
+            if(String(res.scores[i].item_id)===String(itemId)){ score = res.scores[i].score; break; }
+        }
+        var el = document.getElementById('best_'+itemId);
+        if(el) el.innerHTML = '最高分: '+score;
+    });
+}
+
+// ---------------- 打开作品 ----------------
+function openItem(itemId){
+    var i, item=null;
+    for(i=0;i<items.length;i++) if(String(items[i].id)===String(itemId)) item=items[i];
+    if(!item) return;
+
+    api('POST','/api/play/'+item.id,{},function(){});
+
+    if(item.item_type === 'flash'){
+        // SWF：下载链接
+        window.open('/'+item.file_path, '_blank');
+        return;
+    }
+
+    if(item.item_type === 'video'){
+        window.open('/'+item.file_path, '_blank');
+        return;
+    }
+
+    document.getElementById('gameTitle').innerHTML = item.name;
+    document.getElementById('gameIframe').src = '/'+item.file_path;
+    show('gameFrame');
+
+    document.getElementById('gameIframe').onload = function(){
+        var msg = {
+            type: 'spclaw_user',
+            username: isGuest ? '游客' : currentUser.username,
+            isGuest: isGuest,
+            gameId: item.id,
+            userId: isGuest ? 0 : currentUser.id
+        };
+        document.getElementById('gameIframe').contentWindow.postMessage(msg, '*');
+    };
+}
+
+function closeGame(){
+    document.getElementById('gameIframe').src = '';
+    hide('gameFrame');
+    loadBaseData(function(){ renderHome(); });
+}
+
+// 接收游戏上传的成绩
+window.addEventListener('message', function(e){
+    if(!e.data || e.data.type !== 'spclaw_score') return;
+    if(isGuest || !currentUser) return;
+    api('POST','/api/score',{
+        userId: currentUser.id,
+        itemId: e.data.gameId,
+        score: e.data.score || 0
+    }, function(){});
+});
+
+// ---------------- 排行榜 ----------------
+function switchPage(page, el){
+    var bs = document.getElementsByClassName('bottom-item');
+    for(var i=0;i<bs.length;i++) bs[i].classList.remove('active');
+    if(el) el.classList.add('active');
+
+    if(page==='home'){
+        renderHome();
+    }else if(page==='lb'){
+        showLB();
+    }else if(page==='profile'){
+        showProfile();
+    }
+}
+
+function showLB(){
+    buildLbTabs();
+    renderLeaderboard('total');
+    show('lbScreen');
+}
+function closeLB(){ hide('lbScreen'); }
+
+function buildLbTabs(){
+    var html = '<div class="lb-tab active" onclick="selectLbTab(\'total\',this)">总积分</div>';
+    for(var i=0;i<items.length;i++){
+        html += '<div class="lb-tab" onclick="selectLbTab('+items[i].id+',this)">'+escapeHtml(items[i].name)+'</div>';
+    }
+    document.getElementById('lbTabs').innerHTML = html;
+}
+function selectLbTab(id, el){
+    var tabs = document.getElementById('lbTabs').getElementsByClassName('lb-tab');
+    for(var i=0;i<tabs.length;i++) tabs[i].classList.remove('active');
+    el.classList.add('active');
+    renderLeaderboard(id);
+}
+function renderLeaderboard(id){
+    lbCurrentItemId = (id==='total') ? 0 : id;
+    if(id === 'total'){
+        api('GET','/api/leaderboard/total',null,function(res){
+            if(!res.ok){ document.getElementById('lbList').innerHTML='<div class="empty">暂无数据</div>'; return; }
+            document.getElementById('lbList').innerHTML = renderLbRows(res.rows, 'total');
+        });
+    }else{
+        api('GET','/api/leaderboard/'+id,null,function(res){
+            if(!res.ok){ document.getElementById('lbList').innerHTML='<div class="empty">暂无数据</div>'; return; }
+            document.getElementById('lbList').innerHTML = renderLbRows(res.rows, 'game');
+        });
+    }
+}
+function renderLbRows(rows, mode){
+    if(!rows || !rows.length) return '<div class="empty">暂无数据</div>';
+    var html = '';
+    var myId = isGuest ? 0 : currentUser.id;
+    for(var i=0;i<rows.length;i++){
+        var r = rows[i];
+        var rankClass = i===0?'r1':i===1?'r2':i===2?'r3':'rn';
+        var isMyRow = !isGuest && r.user_id === myId;
+        html += '<div class="lb-row"'+(isMyRow?' style="background:#fff3e0"':'')+'>';
+        html += '<div class="lb-rank '+rankClass+'">'+(i+1)+'</div>';
+        html += '<div class="lb-info"><div class="lb-name">'+escapeHtml(r.username)+'</div><div class="lb-class">'+escapeHtml(fmtClass(r.class_name))+'</div></div>';
+        html += '<div class="lb-score">'+(mode==='total'?r.total:r.score)+'</div>';
+        // 截图
+        if(mode==='game'){
+            if(r.hasScreenshot){
+                html += '<img class="ss-thumb" src="/'+r.screenshot+'" onclick="window.open(\'/'+r.screenshot+'\')" title="查看截图">';
+            }else if(isMyRow && i<100){
+                html += '<button class="btn-ss-upload" onclick="uploadScreenshot('+lbCurrentItemId+')">📷 截图</button>';
+            }
+        }
+        html += '</div>';
+    }
+    return html;
+}
+
+// ---------------- 个人中心 ----------------
+function showProfile(){
+    if(isGuest){ alert('请先登录后查看个人中心'); return; }
+    api('GET','/api/scores/'+currentUser.id,null,function(res){
+        if(!res.ok) return;
+        var total = 0;
+        var html = '<div class="profile">';
+        html += '<div class="profile-avatar">'+currentUser.username.charAt(0).toUpperCase()+'</div>';
+        html += '<div class="profile-name">'+escapeHtml(currentUser.username)+'</div>';
+        html += '<div class="profile-class">'+escapeHtml(fmtClass(currentUser.className))+'</div>';
+        for(var i=0;i<res.scores.length;i++) total += res.scores[i].score;
+        html += '<div class="profile-stats"><div><div class="p-stat-val">'+total+'</div><div class="p-stat-lbl">总积分</div></div></div>';
+        html += '<div class="sec-title">🎮 各作品最高分</div>';
+        if(!res.scores.length) html += '<div class="empty">还没有成绩</div>';
+        else{
+            for(var j=0;j<res.scores.length;j++){
+                html += '<div class="profile-row"><span class="profile-game">'+escapeHtml(res.scores[j].emoji)+' '+escapeHtml(res.scores[j].name)+'</span><span class="profile-score">'+res.scores[j].score+'</span></div>';
+            }
+        }
+        html += '</div>';
+        document.getElementById('profileContent').innerHTML = html;
+        show('profileScreen');
+    });
+}
+function closeProfile(){ hide('profileScreen'); }
+
+// ---------------- 管理员后台 ----------------
+function showAdmin(){ show('adminScreen'); switchAdminTab('users', document.getElementById('tabUsers')); }
+function closeAdmin(){ hide('adminScreen'); }
+
+function switchAdminTab(tab, el){
+    currentAdminTab = tab;
+    var tabs = document.getElementsByClassName('adm-tab');
+    for(var i=0;i<tabs.length;i++) tabs[i].classList.remove('active');
+    if(el) el.classList.add('active');
+
+    if(tab==='users') renderAdminUsers();
+    else if(tab==='items') renderAdminItems();
+    else if(tab==='teachers') renderAdminTeachers();
+}
+
+function renderAdminUsers(){
+    api('GET','/api/users',null,function(res){
+        if(!res.ok) return;
+        var html = '<div style="font-size:11px;color:#8d6e63;margin-bottom:8px">共 '+res.users.length+' 人</div><div class="adm-list">';
+        if(!res.users.length) html += '<div class="empty">暂无用户</div>';
+        for(var i=0;i<res.users.length;i++){
+            html += '<div class="adm-item">';
+            html += '<div><div class="adm-name">'+escapeHtml(res.users[i].username)+'</div><div class="adm-sub">'+escapeHtml(fmtClass(res.users[i].className))+' · 总分:'+res.users[i].totalScore+'</div></div>';
+            html += '<div class="adm-actions">';
+            html += '<button class="mini-btn btn-edit" onclick="showPasswordScreen('+res.users[i].id+',\''+escapeJs(res.users[i].username)+'\')">改密码</button>';
+            html += '<button class="mini-btn btn-del" onclick="deleteUser('+res.users[i].id+')">删除</button>';
+            html += '</div></div>';
+        }
+        html += '</div>';
+        document.getElementById('adminBody').innerHTML = html;
+    });
+}
+
+function renderAdminItems(){
+    var html = '<button class="m-btn m-btn-p" style="width:100%;margin-bottom:10px" onclick="showItemScreen()">📤 上传新作品</button>';
+    html += '<div class="adm-list">';
+    if(!items.length){ html += '<div class="empty">暂无作品</div>'; }
+    for(var i=0;i<items.length;i++){
+        var typeLabel = items[i].item_type==='game'?'🎮':(items[i].item_type==='flash'?'🎬':'📹');
+        html += '<div class="adm-item">';
+        html += '<div><div class="adm-name">'+typeLabel+' '+escapeHtml(items[i].name)+'</div><div class="adm-sub">'+escapeHtml(items[i].author || '')+'</div></div>';
+        html += '<div class="adm-actions">';
+        html += '<button class="mini-btn btn-edit" onclick="showItemScreen('+items[i].id+')">编辑</button>';
+        html += '<button class="mini-btn btn-del" onclick="deleteItem('+items[i].id+')">删除</button>';
+        html += '</div></div>';
+    }
+    html += '</div>';
+    document.getElementById('adminBody').innerHTML = html;
+}
+
+function renderAdminTeachers(){
+    var html = '<button class="m-btn m-btn-p" style="width:100%;margin-bottom:10px" onclick="showTeacherScreen()">👨‍🏫 添加老师</button>';
+    html += '<div class="adm-list">';
+    if(!teachers.length) html += '<div class="empty">暂无老师</div>';
+    for(var i=0;i<teachers.length;i++){
+        html += '<div class="adm-item">';
+        html += '<div><div class="adm-name">'+teachers[i].avatar+' '+escapeHtml(teachers[i].name)+'</div><div class="adm-sub">'+escapeHtml(teachers[i].description || '')+'</div></div>';
+        html += '<div class="adm-actions"><button class="mini-btn btn-del" onclick="deleteTeacher('+teachers[i].id+')">删除</button></div>';
+        html += '</div>';
+    }
+    html += '</div>';
+    document.getElementById('adminBody').innerHTML = html;
+}
+
+// ---------------- 上传/编辑作品 ----------------
+function fillTeacherSelect(){
+    var s = document.getElementById('itemTeacher');
+    s.innerHTML = '<option value="">-- 不选择 --</option>';
+    // 先展示顶级老师，再展示其子分类
+    var topLevel = [];
+    var childMap = {};
+    for(var i=0;i<teachers.length;i++){
+        if(!teachers[i].parent_id){
+            topLevel.push(teachers[i]);
+        }else{
+            if(!childMap[teachers[i].parent_id]) childMap[teachers[i].parent_id] = [];
+            childMap[teachers[i].parent_id].push(teachers[i]);
+        }
+    }
+    for(var j=0;j<topLevel.length;j++){
+        var t = topLevel[j];
+        s.innerHTML += '<option value="'+t.id+'">'+escapeHtml(t.name)+'</option>';
+        if(childMap[t.id]){
+            s.innerHTML += '<optgroup label="　├ '+escapeHtml(t.name)+' - 二级分类">';
+            for(var k=0;k<childMap[t.id].length;k++){
+                var c = childMap[t.id][k];
+                s.innerHTML += '<option value="'+c.id+'">'+c.avatar+' '+escapeHtml(c.name)+'</option>';
+            }
+            s.innerHTML += '</optgroup>';
+        }
+    }
+}
+function fillEmojiPicker(){
+    var box = document.getElementById('emojiPicker');
+    var html = '';
+    for(var i=0;i<EMOJIS.length;i++){
+        html += '<span class="emoji-opt '+(EMOJIS[i]===pickedEmoji?'picked':'')+'" onclick="pickEmoji(this,\''+escapeJs(EMOJIS[i])+'\')">'+EMOJIS[i]+'</span>';
+    }
+    box.innerHTML = html;
+}
+function fillColorPicker(){
+    var box = document.getElementById('colorPicker');
+    var html = '';
+    for(var i=0;i<COLORS.length;i++){
+        html += '<div class="color-opt '+(COLORS[i]===pickedColor?'picked':'')+'" style="background:'+COLORS[i]+'" onclick="pickColor(this,\''+COLORS[i]+'\')"></div>';
+    }
+    box.innerHTML = html;
+}
+function pickEmoji(el,e){
+    pickedEmoji=e;
+    var xs=document.getElementsByClassName('emoji-opt');
+    for(var i=0;i<xs.length;i++) xs[i].classList.remove('picked');
+    el.classList.add('picked');
+}
+function pickColor(el,c){
+    pickedColor=c;
+    var xs=document.getElementsByClassName('color-opt');
+    for(var i=0;i<xs.length;i++) xs[i].classList.remove('picked');
+    el.classList.add('picked');
+}
+function onItemTypeChange(){
+    var t = document.getElementById('itemType').value;
+    var hint = document.getElementById('itemFileHint');
+    var file = document.getElementById('itemFile');
+    if(t==='game'){
+        hint.innerHTML='支持 .html .htm';
+        file.accept='.html,.htm';
+    }else if(t==='flash'){
+        hint.innerHTML='支持 .swf';
+        file.accept='.swf';
+    }else{
+        hint.innerHTML='支持 .mp4 .mpg .mpeg .avi .mov .webm';
+        file.accept='.mp4,.mpg,.mpeg,.avi,.mov,.webm';
+    }
+}
+function onItemFileSelected(input){
+    if(!input.files || !input.files[0]) return;
+    var f = input.files[0];
+    document.getElementById('itemFileName').value = f.name;
+    var ext = f.name.split('.').pop().toLowerCase();
+    var t = document.getElementById('itemType');
+    if(ext==='html'||ext==='htm') t.value='game';
+    else if(ext==='swf') t.value='flash';
+    else if(['mp4','mpg','mpeg','avi','mov','webm'].indexOf(ext)!==-1) t.value='video';
+    onItemTypeChange();
+}
+function onScreenshotSelected(input){
+    if(!input.files || !input.files[0]) return;
+    var f = input.files[0];
+    if(f.size > 2*1024*1024){ alert('截图请控制在2MB以内'); return; }
+    var reader = new FileReader();
+    reader.onload = function(e){
+        selectedScreenshotData = e.target.result;
+        document.getElementById('ssPreview').innerHTML = '<img src="'+selectedScreenshotData+'">';
+    };
+    reader.readAsDataURL(f);
+}
+function clearScreenshot(){
+    selectedScreenshotData = 'clear';
+    document.getElementById('itemScreenshot').value = '';
+    document.getElementById('ssPreview').innerHTML = '无截图';
+}
+
+function showItemScreen(itemId){
+    editingItem = null;
+    if(itemId){
+        for(var i=0;i<items.length;i++) if(String(items[i].id)===String(itemId)) editingItem = items[i];
+    }
+
+    document.getElementById('itemErr').innerHTML = '';
+    document.getElementById('itemFile').value = '';
+    document.getElementById('itemScreenshot').value = '';
+    selectedScreenshotData = '';
+
+    fillTeacherSelect();
+    fillEmojiPicker();
+    fillColorPicker();
+    onItemTypeChange();
+
+    if(editingItem){
+        document.getElementById('itemScreenTitle').innerHTML = '✏️ 编辑作品';
+        document.getElementById('editItemId').value = editingItem.id;
+        document.getElementById('itemName').value = editingItem.name || '';
+        document.getElementById('itemAuthor').value = editingItem.author || '';
+        document.getElementById('itemTeacher').value = editingItem.teacher_id || '';
+        document.getElementById('itemType').value = editingItem.item_type || 'game';
+        document.getElementById('itemDesc').value = editingItem.description || '';
+        document.getElementById('itemFileName').value = editingItem.file_path || '';
+        pickedEmoji = editingItem.emoji || '🎮';
+        pickedColor = editingItem.color || '#ff6b6b';
+        fillEmojiPicker();
+        fillColorPicker();
+        if(editingItem.screenshot){
+            document.getElementById('ssPreview').innerHTML = '<img src="/'+editingItem.screenshot+'">';
+        }else{
+            document.getElementById('ssPreview').innerHTML = '无截图';
+        }
+    }else{
+        document.getElementById('itemScreenTitle').innerHTML = '📤 上传作品';
+        document.getElementById('editItemId').value = '';
+        document.getElementById('itemName').value = '';
+        document.getElementById('itemAuthor').value = '';
+        document.getElementById('itemTeacher').value = '';
+        document.getElementById('itemType').value = 'game';
+        document.getElementById('itemDesc').value = '';
+        document.getElementById('itemFileName').value = '';
+        pickedEmoji = '🎮';
+        pickedColor = '#ff6b6b';
+        fillEmojiPicker();
+        fillColorPicker();
+        document.getElementById('ssPreview').innerHTML = '无截图';
+    }
+
+    onItemTypeChange();
+    show('itemScreen');
+}
+function closeItemScreen(){ hide('itemScreen'); }
+
+function saveItem(){
+    var name = document.getElementById('itemName').value.replace(/^\s+|\s+$/g,'');
+    var author = document.getElementById('itemAuthor').value.replace(/^\s+|\s+$/g,'');
+    var teacherId = document.getElementById('itemTeacher').value || '0';
+    var itemType = document.getElementById('itemType').value;
+    var desc = document.getElementById('itemDesc').value || '';
+    var editId = document.getElementById('editItemId').value;
+    var err = document.getElementById('itemErr');
+
+    if(!name){ err.innerHTML='请填写作品名称'; return; }
+    if(!author){ err.innerHTML='请填写制作者'; return; }
+
+    var fd = new FormData();
+    fd.append('name', name);
+    fd.append('author', author);
+    fd.append('teacher_id', teacherId || '0');
+    fd.append('item_type', itemType);
+    fd.append('description', desc);
+    fd.append('emoji', pickedEmoji);
+    fd.append('color', pickedColor);
+    fd.append('tag', editId ? (editingItem ? editingItem.tag : 'new') : 'new');
+
+    if(document.getElementById('itemFile').files[0]){
+        fd.append('file', document.getElementById('itemFile').files[0]);
+    }else if(!editId){
+        err.innerHTML='请选择作品文件';
+        return;
+    }
+
+    if(document.getElementById('itemScreenshot').files[0]){
+        fd.append('screenshot', document.getElementById('itemScreenshot').files[0]);
+    }else if(selectedScreenshotData==='clear'){
+        fd.append('clear_screenshot','1');
+    }
+
+    var url = editId ? '/api/items/'+editId+'/edit' : '/api/items/add';
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.onreadystatechange = function(){
+        if(xhr.readyState === 4){
+            try{
+                var res = JSON.parse(xhr.responseText || '{}');
+                if(!res.ok){
+                    err.innerHTML = res.msg || '操作失败';
+                    return;
+                }
+                closeItemScreen();
+                loadBaseData(function(){
+                    switchAdminTab('items', document.getElementById('tabItems'));
+                    renderHome();
+                });
+            }catch(e){
+                err.innerHTML = '服务器返回异常';
+            }
+        }
+    };
+    xhr.send(fd);
+}
+
+
+function deleteItem(id){
+    if(!confirm('确定删除这个作品吗？')) return;
+    var xhr = new XMLHttpRequest();
+    xhr.open('DELETE', '/api/items/'+id, true);
+    xhr.onreadystatechange = function(){
+        if(xhr.readyState === 4){
+            loadBaseData(function(){
+                switchAdminTab('items', document.getElementById('tabItems'));
+                renderHome();
+            });
+        }
+    };
+    xhr.send(null);
+}
+
+// ---------------- 老师 ----------------
+function showTeacherScreen(){
+    document.getElementById('teacherName').value = '';
+    document.getElementById('teacherDesc').value = '';
+    document.getElementById('teacherErr').innerHTML = '';
+    show('teacherScreen');
+}
+function closeTeacherScreen(){ hide('teacherScreen'); }
+function saveTeacher(){
+    var name = document.getElementById('teacherName').value.replace(/^\s+|\s+$/g,'');
+    var desc = document.getElementById('teacherDesc').value || '';
+    if(!name){ document.getElementById('teacherErr').innerHTML='请填写老师名称'; return; }
+    api('POST','/api/teachers',{name:name,description:desc},function(res){
+        if(!res.ok){ document.getElementById('teacherErr').innerHTML=res.msg||'添加失败'; return; }
+        closeTeacherScreen();
+        loadBaseData(function(){ renderAdminTeachers(); renderHome(); });
+    });
+}
+function deleteTeacher(id){
+    if(!confirm('确定删除这个老师吗？')) return;
+    api('DELETE','/api/teachers/'+id,null,function(res){
+        if(res.ok){
+            loadBaseData(function(){ renderAdminTeachers(); renderHome(); });
+        }
+    });
+}
+
+// ---------------- 用户密码 ----------------
+function showPasswordScreen(uid, uname){
+    editingUserId = uid;
+    document.getElementById('pwdUserName').innerHTML = uname;
+    document.getElementById('pwdInput').value = '';
+    document.getElementById('pwdMsg').innerHTML = '';
+    show('passwordScreen');
+}
+function closePasswordScreen(){ hide('passwordScreen'); }
+function savePassword(){
+    var p = document.getElementById('pwdInput').value;
+    if(!p){
+        document.getElementById('pwdMsg').style.color='#d32f2f';
+        document.getElementById('pwdMsg').innerHTML='请输入新密码';
+        return;
+    }
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/users/'+editingUserId+'/password', true);
+    xhr.setRequestHeader('Content-Type', 'application/json;charset=UTF-8');
+    xhr.onreadystatechange = function(){
+        if(xhr.readyState === 4){
+            try{
+                var res = JSON.parse(xhr.responseText || '{}');
+                if(res.ok){
+                    document.getElementById('pwdMsg').style.color='#2e7d32';
+                    document.getElementById('pwdMsg').innerHTML='✅ 修改成功';
+                    setTimeout(function(){ closePasswordScreen(); renderAdminUsers(); }, 600);
+                }
+            }catch(e){}
+        }
+    };
+    xhr.send(JSON.stringify({password: p}));
+}
+
+
+function deleteUser(uid){
+    if(!confirm('确定删除这个用户吗？')) return;
+    api('DELETE','/api/users/'+uid,null,function(res){
+        if(res.ok) renderAdminUsers();
+    });
+}
+
+// ---------------- 工具 ----------------
+function escapeHtml(s){
+    s = s==null ? '' : String(s);
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escapeJs(s){
+    s = s==null ? '' : String(s);
+    return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+}
+function hexToRgba(hex, a){
+    if(!hex) return 'rgba(255,107,107,'+a+')';
+    if(hex.charAt(0)==='#') hex=hex.substring(1);
+    if(hex.length===3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    var r=parseInt(hex.substring(0,2),16)||255;
+    var g=parseInt(hex.substring(2,4),16)||107;
+    var b=parseInt(hex.substring(4,6),16)||107;
+    return 'rgba('+r+','+g+','+b+','+a+')';
+}
+
+// 回车快捷
+document.getElementById('loginUser').onkeydown = function(e){ if(e.key==='Enter') doLogin(); };
+document.getElementById('loginPass').onkeydown = function(e){ if(e.key==='Enter') doLogin(); };
+document.getElementById('regPass').onkeydown = function(e){ if(e.key==='Enter') doRegister(); };
+document.getElementById('pwdInput').onkeydown = function(e){ if(e.key==='Enter') savePassword(); };
+
+// ====== 手动提交分数 & 截图 ======
+function showManualScore(){
+    if(isGuest){ alert('请先登录后再提交分数'); return; }
+    // 构建作品下拉
+    var sel = document.getElementById('msItemSelect');
+    sel.innerHTML = '<option value="">请选择作品</option>';
+    for(var i=0;i<items.length;i++){
+        sel.innerHTML += '<option value="'+items[i].id+'">'+items[i].emoji+' '+escapeHtml(items[i].name)+'</option>';
+    }
+    document.getElementById('msScore').value = '';
+    document.getElementById('msScreenshot').value = '';
+    document.getElementById('msPreview').style.display = 'none';
+    document.getElementById('msErr').textContent = '';
+    hide('lbScreen'); hide('profileScreen');
+    show('manualScoreScreen');
+}
+function closeManualScore(){
+    hide('manualScoreScreen');
+}
+function previewMsScreenshot(input){
+    var preview = document.getElementById('msPreview');
+    var img = document.getElementById('msPreviewImg');
+    if(input.files && input.files[0]){
+        var reader = new FileReader();
+        reader.onload = function(e){
+            img.src = e.target.result;
+            preview.style.display = 'flex';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }else{
+        preview.style.display = 'none';
+    }
+}
+function submitManualScore(){
+    if(isGuest){ alert('请先登录'); return; }
+    var itemId = document.getElementById('msItemSelect').value;
+    var score = document.getElementById('msScore').value.trim();
+    var err = document.getElementById('msErr');
+    if(!itemId){ err.textContent = '请选择作品'; return; }
+    if(!score || isNaN(score) || parseInt(score)<0){ err.textContent = '请输入有效的分数'; return; }
+    err.textContent = '';
+    var formData = new FormData();
+    formData.append('userId', currentUser.id);
+    formData.append('itemId', itemId);
+    formData.append('score', score);
+    var ssFile = document.getElementById('msScreenshot').files[0];
+    if(ssFile) formData.append('screenshot', ssFile);
+    api('POST','/api/score/manual', formData, function(res){
+        if(res.ok){
+            alert('分数已提交！');
+            closeManualScore();
+        }else{
+            err.textContent = res.msg || '提交失败';
+        }
+    }, true);
+}
+function uploadScreenshot(itemId){
+    if(isGuest){ alert('请先登录'); return; }
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = function(){
+        if(!input.files || !input.files[0]) return;
+        var formData = new FormData();
+        formData.append('userId', currentUser.id);
+        formData.append('itemId', itemId);
+        formData.append('screenshot', input.files[0]);
+        api('POST','/api/screenshot/upload', formData, function(res){
+            if(res.ok){
+                alert('截图已上传！');
+                renderLeaderboard(lbCurrentItemId);
+            }else{
+                alert(res.msg || '上传失败');
+            }
+        }, true);
+    };
+    input.click();
+}
+
+// 初始化
+initClassOptions();
+showLogin();
+</script>
+</body>
+</html>

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成语闯关 🐉</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body{
+ font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+ background:#0a0a1a;
+ min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+ position:relative;overflow-x:hidden
+}
+body::before{
+ content:'';position:fixed;top:0;left:0;right:0;bottom:0;
+ background:
+  radial-gradient(1px 1px at 10% 20%,rgba(255,255,255,.6),transparent),
+  radial-gradient(1px 1px at 30% 60%,rgba(255,255,255,.4),transparent),
+  radial-gradient(2px 2px at 50% 10%,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 70% 40%,rgba(255,255,255,.3),transparent),
+  radial-gradient(1px 1px at 85% 70%,rgba(255,255,255,.5),transparent),
+  radial-gradient(2px 2px at 20% 85%,rgba(255,255,255,.4),transparent),
+  radial-gradient(1px 1px at 60% 90%,rgba(255,255,255,.6),transparent),
+  radial-gradient(1px 1px at 40% 40%,rgba(255,255,255,.3),transparent),
+  radial-gradient(1px 1px at 90% 15%,rgba(255,255,255,.5),transparent),
+  radial-gradient(2px 2px at 5% 65%,rgba(255,255,255,.4),transparent),
+  #0a0a1a;
+ pointer-events:none;z-index:0;animation:twinkle 4s ease-in-out infinite alternate
+}
+@keyframes twinkle{0%{opacity:.7}100%{opacity:1}}
+body::after{
+ content:'';position:fixed;bottom:-30%;left:-10%;right:-10%;height:50%;
+ background:radial-gradient(ellipse at center,rgba(138,43,226,.15) 0%,transparent 60%);
+ pointer-events:none;z-index:0;animation:glowPulse 6s ease-in-out infinite alternate
+}
+@keyframes glowPulse{0%{opacity:.5;transform:scale(1)}100%{opacity:1;transform:scale(1.05)}}
+
+.container{max-width:520px;width:100%;position:relative;z-index:1}
+
+.card{
+ background:linear-gradient(145deg,rgba(30,30,60,.85),rgba(20,20,50,.75));
+ backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+ border-radius:24px;padding:30px 24px;
+ border:1px solid rgba(255,255,255,.08);
+ box-shadow:0 8px 40px rgba(0,0,0,.5),0 0 60px rgba(138,43,226,.1),inset 0 1px 0 rgba(255,255,255,.1);
+ text-align:center;position:relative;overflow:hidden
+}
+.card::before{
+ content:'';position:absolute;top:0;left:0;right:0;height:3px;
+ background:linear-gradient(90deg,#e67e22,#f1c40f,#8e44ad,#e67e22);
+ background-size:300% 100%;animation:shimmer 4s linear infinite
+}
+@keyframes shimmer{0%{background-position:300% 0}100%{background-position:-300% 0}}
+
+/* ── 状态标签 ── */
+.user-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
+.user-info{display:flex;align-items:center;gap:8px;padding:4px 12px;background:rgba(255,255,255,.06);border-radius:20px}
+.user-info .avatar{font-size:24px}
+.user-info .name{font-size:14px;color:rgba(255,255,255,.8);font-weight:700}
+.btn-logout{padding:4px 12px;background:none;border:1px solid rgba(255,255,255,.15);border-radius:14px;font-size:12px;color:rgba(255,255,255,.4);cursor:pointer;font-family:inherit}
+.btn-logout:hover{background:rgba(231,76,60,.1);border-color:rgba(231,76,60,.3);color:#e74c3c}
+
+/* ── 登录页（已改为等待页） ── */
+.login-title{font-size:28px;font-weight:900;color:#f1c40f;margin-bottom:4px}
+.login-sub{font-size:14px;color:rgba(255,255,255,.4);margin-bottom:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── 原有样式 ── */
+.spclaw-badge{
+ display:block;color:rgba(255,215,0,.45);font-size:36px;font-weight:900;
+ letter-spacing:2px;margin-bottom:0;font-family:'Arial',sans-serif;
+ text-shadow:0 0 30px rgba(255,215,0,.1),0 0 60px rgba(255,215,0,.05)
+}
+.title-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:2px}
+.title-icon{font-size:42px;line-height:1}
+.title-big{
+ font-size:38px;font-weight:900;
+ background:linear-gradient(135deg,#f1c40f,#e74c3c,#e67e22,#f1c40f);
+ background-size:200% 100%;
+ -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+ background-clip:text;letter-spacing:2px;
+ animation:titleGlow 3s ease-in-out infinite alternate
+}
+@keyframes titleGlow{0%{filter:drop-shadow(0 0 4px rgba(241,196,15,.2))}100%{filter:drop-shadow(0 0 12px rgba(241,196,15,.4))}}
+.subtitle{font-size:15px;color:rgba(255,255,255,.5);margin-bottom:22px}
+
+.grade-section{margin-bottom:18px}
+.grade-label{font-size:16px;font-weight:700;color:rgba(255,255,255,.7);margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px}
+.grade-btn{
+ display:block;width:100%;padding:16px;
+ background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+ border:1px solid rgba(255,255,255,.1);border-radius:16px;font-size:16px;
+ font-family:inherit;cursor:pointer;transition:all .25s;margin-bottom:8px;
+ text-align:left;position:relative;overflow:hidden;color:#fff
+}
+.grade-btn::after{
+ content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+ background:linear-gradient(45deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%);
+ transform:translateX(-100%);transition:transform .5s;pointer-events:none
+}
+.grade-btn:hover::after{transform:translateX(100%)}
+.grade-btn:hover{border-color:rgba(230,126,34,.4);transform:translateY(-2px);box-shadow:0 6px 20px rgba(230,126,34,.15),0 0 30px rgba(230,126,34,.05)}
+.grade-btn .name{font-weight:700;display:block;font-size:17px;color:rgba(255,255,255,.9)}
+.grade-btn .meta{font-size:13px;color:rgba(255,255,255,.5);margin-top:4px}
+.grade-btn .bar-wrap{height:5px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:10px;overflow:hidden}
+.grade-btn .bar-fill{height:100%;background:linear-gradient(90deg,#e67e22,#f1c40f,#e67e22);background-size:200% 100%;animation:shimmer 2s linear infinite;border-radius:3px;transition:width .5s}
+.reset-row{margin-top:14px}
+.btn-reset{padding:8px 24px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:20px;font-size:13px;color:rgba(255,255,255,.4);cursor:pointer;font-family:inherit;transition:all .2s}
+.btn-reset:hover{background:rgba(231,76,60,.15);border-color:rgba(231,76,60,.3);color:#e74c3c}
+
+.screen{display:none}.screen.active{display:block;animation:screenIn .4s}
+@keyframes screenIn{0%{opacity:0;transform:translateY(20px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+/* ── 游戏内计时器 ── */
+.timer-bar{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:6px}
+.timer-icon{font-size:14px}
+.timer-text{font-size:14px;font-weight:700;color:rgba(255,255,255,.4);font-variant-numeric:tabular-nums}
+.timer-text.warn{color:#e67e22}.timer-text.danger{color:#e74c3c}
+
+.back-row{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+.btn-back{padding:6px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;font-size:14px;cursor:pointer;font-family:inherit;color:rgba(255,255,255,.6);white-space:nowrap;transition:all .2s}
+.btn-back:hover{background:rgba(230,126,34,.15);border-color:rgba(230,126,34,.3);color:#e67e22}
+.round-badge{display:inline-block;padding:4px 16px;background:linear-gradient(135deg,#e67e22,#d35400);color:#fff;font-size:13px;font-weight:700;border-radius:20px;white-space:nowrap;box-shadow:0 2px 8px rgba(230,126,34,.3)}
+.progress-bar-wrap{flex:1;height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,#27ae60,#2ecc71,#27ae60);background-size:200% 100%;animation:shimmer 2s linear infinite;border-radius:4px;transition:width .4s}
+.progress-text{font-size:13px;color:rgba(255,255,255,.5);white-space:nowrap;min-width:36px;text-align:right}
+
+.idiom-display{font-size:46px;letter-spacing:5px;color:rgba(255,255,255,.9);margin:8px 0 14px;padding:22px 12px;background:rgba(255,255,255,.05);border-radius:16px;border:1px solid rgba(255,255,255,.08);position:relative;animation:idiomIn .4s}
+@keyframes idiomIn{0%{opacity:0;transform:scale(.9) translateY(-8px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.blank{display:inline-block;width:46px;height:50px;line-height:50px;text-align:center;margin:0 2px;border-radius:10px;background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.2);vertical-align:middle;cursor:pointer;transition:all .2s;color:#f1c40f;font-weight:700}
+.blank:hover{border-color:rgba(230,126,34,.6);background:rgba(230,126,34,.1);transform:scale(1.06)}
+.blank.filled{border-style:solid;border-color:rgba(39,174,96,.5);background:rgba(39,174,96,.12);color:#2ecc71}
+.blank.wrong{animation:shake .4s;border-color:#e74c3c!important;background:rgba(231,76,60,.15)!important;color:#e74c3c!important}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.hint-text{font-size:14px;color:rgba(255,255,255,.4);margin-bottom:12px}
+.options-wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px}
+.btn-option{width:48px;height:48px;border:2px solid rgba(255,255,255,.15);border-radius:14px;background:rgba(255,255,255,.06);font-size:26px;font-family:inherit;cursor:pointer;transition:all .15s;color:rgba(255,255,255,.85);line-height:44px;font-weight:700}
+.btn-option:hover{border-color:rgba(230,126,34,.5);background:rgba(230,126,34,.1);transform:scale(1.12);box-shadow:0 3px 10px rgba(230,126,34,.15)}
+.btn-option:active{transform:scale(.95)}
+.btn-option.used{opacity:.2;pointer-events:none;transform:none}
+
+.btn-submit{padding:14px 50px;background:linear-gradient(135deg,#e67e22,#d35400,#e67e22);background-size:200% 100%;color:#fff;border:none;border-radius:16px;font-size:20px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .25s;margin-bottom:6px;box-shadow:0 4px 20px rgba(230,126,34,.3)}
+.btn-submit:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(230,126,34,.4)}
+.btn-submit:active{transform:translateY(-1px)}
+.btn-submit:disabled{background:rgba(255,255,255,.1);cursor:default;box-shadow:none;transform:none;color:rgba(255,255,255,.3)}
+.feedback{font-size:18px;min-height:26px;font-weight:700;margin-top:4px}
+.feedback.correct{color:#2ecc71;animation:popIn .4s}
+.feedback.wrong{color:#e74c3c;animation:popIn .4s}
+@keyframes popIn{0%{transform:scale(0);opacity:0}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+
+.result-icon{font-size:72px;margin-bottom:8px}
+.result-title{font-size:30px;font-weight:900;color:#f1c40f;margin-bottom:4px;text-shadow:0 0 20px rgba(241,196,15,.3)}
+.result-round{font-size:15px;color:rgba(255,255,255,.5);margin-bottom:6px}
+.result-score{font-size:22px;color:rgba(255,255,255,.8);margin-bottom:2px;font-weight:700}
+.result-time{font-size:14px;color:rgba(255,255,255,.4);margin-bottom:6px}
+.result-stars{font-size:48px;letter-spacing:6px;margin-bottom:8px}
+.result-msg{font-size:16px;color:rgba(255,255,255,.5);margin-bottom:18px;line-height:1.6}
+.btn-next{background:linear-gradient(135deg,#27ae60,#229954,#27ae60)!important;background-size:200% 100%!important}
+.btn-next:hover{box-shadow:0 8px 30px rgba(39,174,96,.4)!important}
+.btn-next:disabled{background:rgba(255,255,255,.1)!important;cursor:default;box-shadow:none!important;color:rgba(255,255,255,.3)!important}
+.btn-home-link{display:block;margin:10px auto 0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 24px;font-family:inherit;font-size:15px;color:rgba(255,255,255,.5);cursor:pointer;transition:all .2s}
+.btn-home-link:hover{background:rgba(230,126,34,.1);border-color:rgba(230,126,34,.3);color:#e67e22}
+
+.reward-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:998;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:rewardFade 1.2s ease forwards}
+@keyframes rewardFade{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.reward-char{position:relative;font-size:100px;line-height:1;animation:charBounce .6s cubic-bezier(.175,.885,.32,1.475),charFloat 1.2s ease forwards}
+@keyframes charBounce{0%{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.2) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes charFloat{0%{transform:translateY(0)}100%{transform:translateY(-20px)}}
+.reward-ring{position:absolute;border-radius:50%;border:3px solid transparent;animation:ringExpand 1s ease-out forwards}
+@keyframes ringExpand{0%{width:0;height:0;opacity:1;border-color:rgba(241,196,15,.6)}100%{width:180px;height:180px;opacity:0;border-color:rgba(241,196,15,0)}}
+.reward-sparkle{position:absolute;font-size:16px;animation:sparkleFly .8s ease-out forwards}
+@keyframes sparkleFly{0%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0) rotate(var(--tr))}}
+.reward-particle{position:absolute;width:6px;height:6px;border-radius:50%;animation:particleFly 1s ease-out forwards}
+@keyframes particleFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--px),var(--py)) scale(0)}}
+.reward-glow{position:absolute;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(241,196,15,.2),transparent 70%);animation:glowPulse 1s ease-in-out infinite alternate}
+
+.game-brand{position:absolute;bottom:10px;right:16px;font-size:12px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.15);font-family:'Arial',sans-serif;pointer-events:none}
+
+.confetti{position:fixed;pointer-events:none;z-index:999;top:0;left:0;width:100%;height:100%}
+.confetti-piece{position:absolute;width:8px;height:8px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+@media(max-width:480px){
+ .idiom-display{font-size:34px;letter-spacing:3px}
+ .blank{width:38px;height:42px;line-height:42px}
+ .btn-option{width:44px;height:44px;font-size:22px;line-height:40px}
+ .reward-char{font-size:80px}
+}
+</style>
+<body>
+<div class="container">
+
+<!-- ═══ 等待平台登录 ═══ -->
+<div class="screen active" id="screenLoading">
+ <div class="card">
+  <div style="font-size:42px;margin-bottom:4px">🐉</div>
+  <div class="login-title">成语闯关</div>
+  <div class="login-sub" id="loadingMsg">正在连接平台...</div>
+  <div style="margin:20px auto;width:40px;height:40px;border:4px solid rgba(255,255,255,.1);border-top-color:#f1c40f;border-radius:50%;animation:spin .8s linear infinite"></div>
+  <div style="font-size:12px;color:rgba(255,255,255,.25);margin-top:6px">SPCLAW 创想天地</div>
+  <button id="btnStandaloneGuest" style="margin-top:24px;padding:10px 28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;font-size:14px;color:rgba(255,255,255,.4);cursor:pointer;font-family:inherit">👋 免登录体验</button>
+ </div>
+</div>
+
+<!-- ═══ 主页 ═══ -->
+<div class="screen" id="screenHome">
+ <div class="card">
+  <div class="user-bar">
+   <div class="user-info"><span class="avatar">🐉</span><span class="name" id="displayName"></span></div>
+  </div>
+  <div class="spclaw-badge">SPCLAW</div>
+  <div class="title-row"><span class="title-icon">🐉</span><span class="title-big">成语闯关</span></div>
+  <div class="subtitle">选题库 → 闯关 → 掌握全部成语</div>
+  <div id="gradeButtons"></div>
+  <div class="reset-row">
+   <button class="btn-reset" id="btnReset">🗑️ 重置进度</button>
+  </div>
+ </div>
+</div>
+
+<!-- ═══ 游戏页 ═══ -->
+<div class="screen" id="screenGame">
+ <div class="card" style="position:relative">
+  <div class="back-row">
+   <button class="btn-back" id="btnQuit">← 退出</button>
+   <span class="round-badge" id="roundBadge">第1关</span>
+   <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+   <span class="progress-text" id="progressText">0/10</span>
+  </div>
+  <div class="timer-bar"><span class="timer-icon">⏱️</span><span class="timer-text" id="timerText">0:00</span></div>
+  <div class="idiom-display" id="idiomDisplay"></div>
+  <div class="hint-text" id="hintText"></div>
+  <div class="options-wrap" id="optionsWrap"></div>
+  <button class="btn-submit" id="btnSubmit" disabled>✓ 确认</button>
+  <div class="feedback" id="feedback"></div>
+  <div class="game-brand">SPCLAW</div>
+ </div>
+</div>
+
+<!-- ═══ 回合结算 ═══ -->
+<div class="screen" id="screenRoundResult">
+ <div class="card">
+  <div class="result-icon" id="resultIcon"></div>
+  <div class="result-title" id="resultTitle"></div>
+  <div class="result-round" id="resultRound"></div>
+  <div class="result-stars" id="resultStars"></div>
+  <div class="result-score" id="resultScore"></div>
+  <div class="result-time" id="resultTime"></div>
+  <div class="result-msg" id="resultMsg"></div>
+  <button class="btn-submit btn-next" id="btnNextRound">▶ 下一关</button>
+  <button class="btn-home-link" id="btnGoHome">🏠 返回主页</button>
+ </div>
+</div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  配置
+// ═══════════════════════════════════════
+
+// ═══════════════════════════════════════
+//  题库
+// ═══════════════════════════════════════
+var IDIOMS = {
+ "1-2": [
+  { idiom:"一心一意", display:"一__一意", answer:"心" },
+  { idiom:"三心二意", display:"三__二意", answer:"心" },
+  { idiom:"五颜六色", display:"五__六色", answer:"颜" },
+  { idiom:"七上八下", display:"七__八下", answer:"上" },
+  { idiom:"九牛一毛", display:"九__一毛", answer:"牛" },
+  { idiom:"十全十美", display:"十__十美", answer:"全" },
+  { idiom:"自言自语", display:"自__自语", answer:"言" },
+  { idiom:"人山人海", display:"人__人海", answer:"山" },
+  { idiom:"千山万水", display:"千__万水", answer:"山" },
+  { idiom:"鸟语花香", display:"鸟__花香", answer:"语" },
+  { idiom:"马到成功", display:"马__成功", answer:"到" },
+  { idiom:"四通八达", display:"四__八达", answer:"通" },
+  { idiom:"万紫千红", display:"万__千红", answer:"紫" },
+  { idiom:"百花齐放", display:"百__齐放", answer:"花" },
+  { idiom:"春风化雨", display:"春__化雨", answer:"风" },
+  { idiom:"春暖花开", display:"春__花开", answer:"暖" },
+  { idiom:"风调雨顺", display:"风__雨顺", answer:"调" },
+  { idiom:"百发百中", display:"百__百中", answer:"发" },
+  { idiom:"一五一十", display:"一__一十", answer:"五" },
+  { idiom:"三言两语", display:"三__两语", answer:"言" },
+  { idiom:"四面八方", display:"四__八方", answer:"面" },
+  { idiom:"五光十色", display:"五__十色", answer:"光" },
+  { idiom:"六神无主", display:"六__无主", answer:"神" },
+  { idiom:"七嘴八舌", display:"七__八舌", answer:"嘴" },
+  { idiom:"八仙过海", display:"八__过海", answer:"仙" },
+  { idiom:"九死一生", display:"九__一生", answer:"死" },
+  { idiom:"十拿九稳", display:"十__九稳", answer:"拿" },
+  { idiom:"百依百顺", display:"百__百顺", answer:"依" },
+  { idiom:"千变万化", display:"千__万化", answer:"变" },
+  { idiom:"万众一心", display:"万__一心", answer:"众" },
+  { idiom:"东张西望", display:"东__西望", answer:"张" },
+  { idiom:"欢天喜地", display:"欢__喜地", answer:"天" },
+  { idiom:"兴高采烈", display:"兴__采烈", answer:"高" },
+  { idiom:"大摇大摆", display:"大__大摆", answer:"摇" },
+  { idiom:"自由自在", display:"自__自在", answer:"由" },
+  { idiom:"无影无踪", display:"无__无踪", answer:"影" },
+  { idiom:"不慌不忙", display:"不__不忙", answer:"慌" },
+  { idiom:"跑来跑去", display:"跑__跑去", answer:"来" },
+  { idiom:"飞来飞去", display:"飞__飞去", answer:"来" },
+  { idiom:"千家万户", display:"千__万户", answer:"家" },
+  { idiom:"冰天雪地", display:"冰__雪地", answer:"天" },
+  { idiom:"春回大地", display:"春__大地", answer:"回" },
+  { idiom:"秋高气爽", display:"秋__气爽", answer:"高" },
+  { idiom:"景色宜人", display:"景__宜人", answer:"色" },
+  { idiom:"天高云淡", display:"天__云淡", answer:"高" },
+  { idiom:"大雁南飞", display:"大__南飞", answer:"雁" },
+  { idiom:"层林尽染", display:"层__尽染", answer:"林" },
+  { idiom:"山河壮美", display:"山__壮美", answer:"河" },
+  { idiom:"天朗气清", display:"天__气清", answer:"朗" },
+  { idiom:"万里无云", display:"万__无云", answer:"里" },
+  { idiom:"风光秀丽", display:"风__秀丽", answer:"光" },
+  { idiom:"奇形怪状", display:"奇__怪状", answer:"形" },
+  { idiom:"名胜古迹", display:"名__古迹", answer:"胜" },
+  { idiom:"川流不息", display:"川__不息", answer:"流" },
+  { idiom:"不约而同", display:"不__而同", answer:"约" },
+  { idiom:"叫苦连天", display:"叫__连天", answer:"苦" },
+  { idiom:"议论纷纷", display:"议__纷纷", answer:"论" },
+  { idiom:"半信半疑", display:"半__半疑", answer:"信" },
+  { idiom:"助人为乐", display:"助__为乐", answer:"人" },
+  { idiom:"团结友爱", display:"团__友爱", answer:"结" },
+  { idiom:"雪中送炭", display:"雪__送炭", answer:"中" },
+  { idiom:"绿树成荫", display:"绿__成荫", answer:"树" },
+  { idiom:"鲜花盛开", display:"鲜__盛开", answer:"花" },
+  { idiom:"风和日丽", display:"风__日丽", answer:"和" },
+  { idiom:"阳光明媚", display:"阳__明媚", answer:"光" },
+  { idiom:"雷声大作", display:"雷__大作", answer:"声" },
+  { idiom:"倾盆大雨", display:"倾__大雨", answer:"盆" },
+  { idiom:"日月如梭", display:"日__如梭", answer:"月" },
+  { idiom:"光阴似箭", display:"光__似箭", answer:"阴" },
+ ],
+ "3-4": [
+  { idiom:"画蛇添足", display:"画__添足", answer:"蛇" },
+  { idiom:"守株待兔", display:"守__待兔", answer:"株" },
+  { idiom:"掩耳盗铃", display:"掩__盗铃", answer:"耳" },
+  { idiom:"亡羊补牢", display:"亡__补牢", answer:"羊" },
+  { idiom:"刻舟求剑", display:"刻__求剑", answer:"舟" },
+  { idiom:"对牛弹琴", display:"对__弹琴", answer:"牛" },
+  { idiom:"画龙点睛", display:"画__点睛", answer:"龙" },
+  { idiom:"井底之蛙", display:"井__之蛙", answer:"底" },
+  { idiom:"叶公好龙", display:"叶__好龙", answer:"公" },
+  { idiom:"杯弓蛇影", display:"杯__蛇影", answer:"弓" },
+  { idiom:"狐假虎威", display:"狐__虎威", answer:"假" },
+  { idiom:"鹤立鸡群", display:"鹤__鸡群", answer:"立" },
+  { idiom:"指鹿为马", display:"指__为马", answer:"鹿" },
+  { idiom:"胸有成竹", display:"胸__成竹", answer:"有" },
+  { idiom:"纸上谈兵", display:"纸__谈兵", answer:"上" },
+  { idiom:"闻鸡起舞", display:"闻__起舞", answer:"鸡" },
+  { idiom:"悬梁刺股", display:"悬__刺股", answer:"梁" },
+  { idiom:"凿壁借光", display:"凿__借光", answer:"壁" },
+  { idiom:"囊萤映雪", display:"囊__映雪", answer:"萤" },
+  { idiom:"精卫填海", display:"精__填海", answer:"卫" },
+  { idiom:"愚公移山", display:"愚__移山", answer:"公" },
+  { idiom:"夸父追日", display:"夸__追日", answer:"父" },
+  { idiom:"女娲补天", display:"女__补天", answer:"娲" },
+  { idiom:"开天辟地", display:"开__辟地", answer:"天" },
+  { idiom:"后羿射日", display:"后__射日", answer:"羿" },
+  { idiom:"嫦娥奔月", display:"嫦__奔月", answer:"娥" },
+  { idiom:"负荆请罪", display:"负__请罪", answer:"荆" },
+  { idiom:"完璧归赵", display:"完__归赵", answer:"璧" },
+  { idiom:"卧薪尝胆", display:"卧__尝胆", answer:"薪" },
+  { idiom:"三顾茅庐", display:"三__茅庐", answer:"顾" },
+  { idiom:"自相矛盾", display:"自__矛盾", answer:"相" },
+  { idiom:"邯郸学步", display:"邯__学步", answer:"郸" },
+  { idiom:"滥竽充数", display:"滥__充数", answer:"竽" },
+  { idiom:"买椟还珠", display:"买__还珠", answer:"椟" },
+  { idiom:"郑人买履", display:"郑__买履", answer:"人" },
+  { idiom:"杞人忧天", display:"杞__忧天", answer:"人" },
+  { idiom:"班门弄斧", display:"班__弄斧", answer:"门" },
+  { idiom:"程门立雪", display:"程__立雪", answer:"门" },
+  { idiom:"入木三分", display:"入__三分", answer:"木" },
+  { idiom:"双管齐下", display:"双__齐下", answer:"管" },
+  { idiom:"一目十行", display:"一__十行", answer:"目" },
+  { idiom:"废寝忘食", display:"废__忘食", answer:"寝" },
+  { idiom:"手不释卷", display:"手__释卷", answer:"不" },
+  { idiom:"博览群书", display:"博__群书", answer:"览" },
+  { idiom:"学富五车", display:"学__五车", answer:"富" },
+  { idiom:"满腹经纶", display:"满__经纶", answer:"腹" },
+  { idiom:"专心致志", display:"专__致志", answer:"心" },
+  { idiom:"聚精会神", display:"聚__会神", answer:"精" },
+  { idiom:"全神贯注", display:"全__贯注", answer:"神" },
+  { idiom:"目不转睛", display:"目__转睛", answer:"不" },
+  { idiom:"孜孜不倦", display:"孜__不倦", answer:"孜" },
+  { idiom:"持之以恒", display:"持__以恒", answer:"之" },
+  { idiom:"锲而不舍", display:"锲__不舍", answer:"而" },
+  { idiom:"取长补短", display:"取__补短", answer:"长" },
+  { idiom:"相得益彰", display:"相__益彰", answer:"得" },
+  { idiom:"名列前茅", display:"名__前茅", answer:"列" },
+  { idiom:"出类拔萃", display:"出__拔萃", answer:"类" },
+  { idiom:"鹤发童颜", display:"鹤__童颜", answer:"发" },
+  { idiom:"老当益壮", display:"老__益壮", answer:"当" },
+  { idiom:"谈笑风生", display:"谈__风生", answer:"笑" },
+  { idiom:"眉开眼笑", display:"眉__眼笑", answer:"开" },
+  { idiom:"心花怒放", display:"心__怒放", answer:"花" },
+  { idiom:"喜出望外", display:"喜__望外", answer:"出" },
+  { idiom:"目瞪口呆", display:"目__口呆", answer:"瞪" },
+  { idiom:"大吃一惊", display:"大__一惊", answer:"吃" },
+  { idiom:"垂头丧气", display:"垂__丧气", answer:"头" },
+  { idiom:"愁眉苦脸", display:"愁__苦脸", answer:"眉" },
+  { idiom:"心急如焚", display:"心__如焚", answer:"急" },
+  { idiom:"忐忑不安", display:"忐__不安", answer:"忑" },
+  { idiom:"坐立不安", display:"坐__不安", answer:"立" },
+  { idiom:"五体投地", display:"五__投地", answer:"体" },
+  { idiom:"异口同声", display:"异__同声", answer:"口" },
+  { idiom:"耳目一新", display:"耳__一新", answer:"目" },
+  { idiom:"张口结舌", display:"张__结舌", answer:"口" },
+  { idiom:"手忙脚乱", display:"手__脚乱", answer:"忙" },
+  { idiom:"眼疾手快", display:"眼__手快", answer:"疾" },
+  { idiom:"风吹草动", display:"风__草动", answer:"吹" },
+  { idiom:"山清水秀", display:"山__水秀", answer:"清" },
+  { idiom:"湖光山色", display:"湖__山色", answer:"光" },
+ ],
+ "5-6": [
+  { idiom:"破釜沉舟", display:"破__沉舟", answer:"釜" },
+  { idiom:"背水一战", display:"背__一战", answer:"水" },
+  { idiom:"四面楚歌", display:"四__楚歌", answer:"面" },
+  { idiom:"约法三章", display:"约__三章", answer:"法" },
+  { idiom:"暗度陈仓", display:"暗__陈仓", answer:"度" },
+  { idiom:"运筹帷幄", display:"运__帷幄", answer:"筹" },
+  { idiom:"一诺千金", display:"一__千金", answer:"诺" },
+  { idiom:"老马识途", display:"老__识途", answer:"马" },
+  { idiom:"退避三舍", display:"退__三舍", answer:"避" },
+  { idiom:"一鸣惊人", display:"一__惊人", answer:"鸣" },
+  { idiom:"毛遂自荐", display:"毛__自荐", answer:"遂" },
+  { idiom:"图穷匕见", display:"图__匕见", answer:"穷" },
+  { idiom:"乐不思蜀", display:"乐__思蜀", answer:"不" },
+  { idiom:"望梅止渴", display:"望__止渴", answer:"梅" },
+  { idiom:"草木皆兵", display:"草__皆兵", answer:"木" },
+  { idiom:"投笔从戎", display:"投__从戎", answer:"笔" },
+  { idiom:"刮目相看", display:"刮__相看", answer:"目" },
+  { idiom:"鞠躬尽瘁", display:"鞠__尽瘁", answer:"躬" },
+  { idiom:"死而后已", display:"死__后已", answer:"而" },
+  { idiom:"赴汤蹈火", display:"赴__蹈火", answer:"汤" },
+  { idiom:"同甘共苦", display:"同__共苦", answer:"甘" },
+  { idiom:"任劳任怨", display:"任__任怨", answer:"劳" },
+  { idiom:"两袖清风", display:"两__清风", answer:"袖" },
+  { idiom:"大公无私", display:"大__无私", answer:"公" },
+  { idiom:"光明磊落", display:"光__磊落", answer:"明" },
+  { idiom:"高风亮节", display:"高__亮节", answer:"风" },
+  { idiom:"德高望重", display:"德__望重", answer:"高" },
+  { idiom:"见义勇为", display:"见__勇为", answer:"义" },
+  { idiom:"舍己为人", display:"舍__为人", answer:"己" },
+  { idiom:"奋不顾身", display:"奋__顾身", answer:"不" },
+  { idiom:"视死如归", display:"视__如归", answer:"死" },
+  { idiom:"临危不惧", display:"临__不惧", answer:"危" },
+  { idiom:"宁死不屈", display:"宁__不屈", answer:"死" },
+  { idiom:"百折不挠", display:"百__不挠", answer:"折" },
+  { idiom:"坚韧不拔", display:"坚__不拔", answer:"韧" },
+  { idiom:"自强不息", display:"自__不息", answer:"强" },
+  { idiom:"发愤图强", display:"发__图强", answer:"愤" },
+  { idiom:"力争上游", display:"力__上游", answer:"争" },
+  { idiom:"后来居上", display:"后__居上", answer:"来" },
+  { idiom:"青出于蓝", display:"青__于蓝", answer:"出" },
+  { idiom:"触类旁通", display:"触__旁通", answer:"类" },
+  { idiom:"融会贯通", display:"融__贯通", answer:"会" },
+  { idiom:"温故知新", display:"温__知新", answer:"故" },
+  { idiom:"不耻下问", display:"不__下问", answer:"耻" },
+  { idiom:"学以致用", display:"学__致用", answer:"以" },
+  { idiom:"一丝不苟", display:"一__不苟", answer:"丝" },
+  { idiom:"精益求精", display:"精__求精", answer:"益" },
+  { idiom:"实事求是", display:"实__求是", answer:"事" },
+  { idiom:"脚踏实地", display:"脚__实地", answer:"踏" },
+  { idiom:"深谋远虑", display:"深__远虑", answer:"谋" },
+  { idiom:"高瞻远瞩", display:"高__远瞩", answer:"瞻" },
+  { idiom:"未雨绸缪", display:"未__绸缪", answer:"雨" },
+  { idiom:"防患未然", display:"防__未然", answer:"患" },
+  { idiom:"居安思危", display:"居__思危", answer:"安" },
+  { idiom:"有备无患", display:"有__无患", answer:"备" },
+  { idiom:"集思广益", display:"集__广益", answer:"思" },
+  { idiom:"众志成城", display:"众__成城", answer:"志" },
+  { idiom:"同心协力", display:"同__协力", answer:"心" },
+  { idiom:"和衷共济", display:"和__共济", answer:"衷" },
+  { idiom:"风雨同舟", display:"风__同舟", answer:"雨" },
+  { idiom:"同舟共济", display:"同__共济", answer:"舟" },
+  { idiom:"肝胆相照", display:"肝__相照", answer:"胆" },
+  { idiom:"推心置腹", display:"推__置腹", answer:"心" },
+  { idiom:"开诚布公", display:"开__布公", answer:"诚" },
+  { idiom:"言而有信", display:"言__有信", answer:"而" },
+  { idiom:"一言九鼎", display:"一__九鼎", answer:"言" },
+  { idiom:"心旷神怡", display:"心__神怡", answer:"旷" },
+  { idiom:"赏心悦目", display:"赏__悦目", answer:"心" },
+  { idiom:"流连忘返", display:"流__忘返", answer:"连" },
+  { idiom:"如痴如醉", display:"如__如醉", answer:"痴" },
+  { idiom:"沁人心脾", display:"沁__心脾", answer:"人" },
+  { idiom:"别有洞天", display:"别__洞天", answer:"有" },
+  { idiom:"世外桃源", display:"世__桃源", answer:"外" },
+  { idiom:"引人入胜", display:"引__入胜", answer:"人" },
+  { idiom:"妙不可言", display:"妙__可言", answer:"不" },
+  { idiom:"不可思议", display:"不__思议", answer:"可" },
+  { idiom:"叹为观止", display:"叹__观止", answer:"为" },
+  { idiom:"拍案叫绝", display:"拍__叫绝", answer:"案" },
+  { idiom:"无与伦比", display:"无__伦比", answer:"与" },
+  { idiom:"登峰造极", display:"登__造极", answer:"峰" },
+  { idiom:"炉火纯青", display:"炉__纯青", answer:"火" },
+ ],
+};
+
+var CHAR_POOL = (function(){var s={};for(var k in IDIOMS){var a=IDIOMS[k];for(var i=0;i<a.length;i++){var q=a[i];for(var j=0;j<q.answer.length;j++)s[q.answer[j]]=1;for(var j=0;j<q.idiom.length;j++)s[q.idiom[j]]=1}}return Object.keys(s).join('')})();
+
+// ═══════════════════════════════════════
+//  用户状态
+// ═══════════════════════════════════════
+// ═══════════════════════════════════════
+//  平台用户 — 通过 postMessage 接收
+// ═══════════════════════════════════════
+var USER = null;       // { name, class, guest?, gameId?, userId? }
+var _platformGameId = 0;
+var _platformUserId = 0;
+var _isInIframe = (window !== window.parent);
+
+// 监听平台父窗口发来的用户信息
+window.addEventListener('message', function(e){
+ var d = e.data;
+ if (!d || d.type !== 'spclaw_user') return;
+ var name = d.username || '游客';
+ var isG = d.isGuest === true;
+ _platformGameId = d.gameId || 0;
+ _platformUserId = d.userId || 0;
+ USER = {
+  name: name,
+  class: isG ? '?' : '',
+  guest: isG,
+  gameId: _platformGameId,
+  userId: _platformUserId
+ };
+ if (name === '游客') USER.class = '?';
+ renderHome();
+});
+
+// 在平台内打开时进入游客模式（若超时未收到消息则尝试自动游客）
+var _initTimeout = null;
+function doGuest(){
+ if (_initTimeout) { clearTimeout(_initTimeout); _initTimeout = null; }
+ USER = { name: '游客', class: '?', guest: true, gameId: 0, userId: 0 };
+ renderHome();
+}
+
+// 向平台父窗口提交分数
+function submitScoreToPlatform(scoreVal){
+ if (!USER || USER.guest || !_platformGameId) return;
+ try {
+  window.parent.postMessage({
+   type: 'spclaw_score',
+   gameId: _platformGameId,
+   score: scoreVal
+  }, '*');
+ } catch(e) {}
+}
+
+// ═══════════════════════════════════════
+//  存储 & 工具
+// ═══════════════════════════════════════
+var STORAGE_KEY='chengyu_game_progress';
+function loadProgress(){
+ try{var r=localStorage.getItem(STORAGE_KEY);if(r) return JSON.parse(r)}catch(e){}
+ var p={};for(var k in IDIOMS) p[k]=[];return p;
+}
+function saveProgress(p){localStorage.setItem(STORAGE_KEY,JSON.stringify(p))}
+function resetProgress(){
+ if(confirm('确定清除所有进度？')){localStorage.removeItem(STORAGE_KEY);renderHome()}
+}
+
+var GS={grade:null,pool:[],questions:[],qi:0,filled:'',correct:0,round:1,newly:[],timerStart:0,elapsed:0,timerInterval:null};
+var $=function(id){return document.getElementById(id)};
+
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function getDistractors(c,n){var p=[];for(var i=0;i<CHAR_POOL.length;i++)if(CHAR_POOL[i]!==c)p.push(CHAR_POOL[i]);shuffle(p);return p.slice(0,n)}
+function switchScreen(id){
+ var ss=document.querySelectorAll('.screen');for(var i=0;i<ss.length;i++)ss[i].classList.remove('active');$(id).classList.add('active');
+}
+
+function formatTime(sec){
+ var m=Math.floor(sec/60),s=Math.floor(sec%60);
+ return m+':'+(s<10?'0':'')+s;
+}
+
+// ── 计时器 ──
+function startTimer(){
+ GS.timerStart = Date.now();
+ GS.elapsed = 0;
+ updateTimerDisplay();
+ GS.timerInterval = setInterval(function(){
+  GS.elapsed = (Date.now() - GS.timerStart) / 1000;
+  updateTimerDisplay();
+ }, 200);
+}
+function stopTimer(){
+ if (GS.timerInterval) { clearInterval(GS.timerInterval); GS.timerInterval = null; }
+ GS.elapsed = (Date.now() - GS.timerStart) / 1000;
+}
+function updateTimerDisplay(){
+ var txt = $('timerText');
+ txt.textContent = formatTime(GS.elapsed);
+ txt.className = 'timer-text';
+ if (GS.elapsed > 120) txt.className += ' danger';
+ else if (GS.elapsed > 60) txt.className += ' warn';
+}
+
+// ═══════════════════════════════════════
+//  主页
+// ═══════════════════════════════════════
+function renderHome(){
+ if (!USER) { switchScreen('screenLoading'); return; }
+ document.getElementById('displayName').textContent = USER.name + (USER.class && USER.class !== '?' ? '（' + USER.class + '班）' : '');
+ var p=loadProgress(),gs=[{k:'1-2',e:'📗',n:'1-2年级',d:'基础'},{k:'3-4',e:'📘',n:'3-4年级',d:'寓言'},{k:'5-6',e:'📙',n:'5-6年级',d:'文史'}],h='';
+ for(var i=0;i<gs.length;i++){var g=gs[i],t=IDIOMS[g.k].length,m=p[g.k]?p[g.k].length:0,pc=t>0?Math.round(m/t*100):0,r=t-m;
+  h+='<div class="grade-section"><div class="grade-label">'+g.e+' '+g.n+' · '+g.d+'</div><button class="grade-btn" onclick="startGame(\''+g.k+'\')">';
+  h+='<span class="name">🏆 已掌握 '+m+' / '+t+' 题</span><span class="meta">剩余 '+r+' 题待挑战</span><div class="bar-wrap"><div class="bar-fill" style="width:'+pc+'%"></div></div></button></div>'}
+ $('gradeButtons').innerHTML=h;switchScreen('screenHome')
+}
+
+// ═══════════════════════════════════════
+//  游戏
+// ═══════════════════════════════════════
+function startGame(grade){
+ var p=loadProgress(),mas={};if(p[grade])for(var i=0;i<p[grade].length;i++)mas[p[grade][i]]=1;
+ var pool=[],all=IDIOMS[grade];for(var i=0;i<all.length;i++)if(!mas[all[i].idiom])pool.push(all[i]);
+ if(pool.length===0){alert('🎉 全部掌握！');return}var c=Math.min(10,pool.length),q=shuffle(pool.slice()).slice(0,c);
+ GS.grade=grade;GS.pool=pool;GS.questions=q;GS.qi=0;GS.filled='';GS.correct=0;GS.round=1;GS.newly=[];
+ switchScreen('screenGame');$('roundBadge').textContent='第1关';
+ startTimer(); loadQuestion();
+}
+function loadQuestion(){
+ if(GS.qi>=GS.questions.length){stopTimer();showRoundResult();return}
+ GS.filled='';var q=GS.questions[GS.qi];$('roundBadge').textContent='第'+GS.round+'关';
+ renderIdiom(q);renderOptions(q);updateProgress();$('btnSubmit').disabled=true;$('feedback').textContent='';$('feedback').className='feedback';
+ $('hintText').textContent='请选择正确的字填入空格';
+}
+function renderIdiom(q){var html='',inB=false;for(var i=0;i<q.display.length;i++){if(q.display[i]==='_'&&i+1<q.display.length&&q.display[i+1]==='_'){if(!inB){html+='<span class="blank filled" onclick="clickBlank()">'+(GS.filled||'＿')+'</span>';inB=true}i++}else html+='<span>'+q.display[i]+'</span>'}$('idiomDisplay').innerHTML=html}
+function renderOptions(q){var d=getDistractors(q.answer,5),all=[q.answer].concat(d);shuffle(all);var h='';for(var i=0;i<all.length;i++)h+='<button class="btn-option '+(GS.filled===all[i]?'used':'')+'" data-ch="'+all[i]+'" onclick="pickOption(\''+all[i]+'\')">'+all[i]+'</button>';$('optionsWrap').innerHTML=h}
+function pickOption(ch){GS.filled=ch;renderIdiom(GS.questions[GS.qi]);var bs=document.querySelectorAll('.btn-option');for(var i=0;i<bs.length;i++)bs[i].className='btn-option'+(bs[i].getAttribute('data-ch')===ch?' used':'');$('btnSubmit').disabled=false}
+function clickBlank(){GS.filled='';renderIdiom(GS.questions[GS.qi]);renderOptions(GS.questions[GS.qi]);$('btnSubmit').disabled=true}
+function updateProgress(){var t=GS.questions.length,d=GS.qi;$('progressBar').style.width=(d/t*100)+'%';$('progressText').textContent=d+'/'+t}
+
+var REWARD_CHARS=[
+ {emoji:'🐉',sparkles:['✨','💫','⭐']},{emoji:'🎃',sparkles:['👻','✨','🔥']},{emoji:'🤖',sparkles:['⚡','💥','🔧']},
+ {emoji:'🦊',sparkles:['✨','💫']},{emoji:'🐱',sparkles:['💖','✨','🌸']},{emoji:'🐼',sparkles:['🎋','✨','🌸']},
+ {emoji:'🐸',sparkles:['👑','✨','💚']},{emoji:'👻',sparkles:['👻','✨','💜']},{emoji:'🦄',sparkles:['💫','✨','🌸']},
+ {emoji:'🐶',sparkles:['💛','✨','🐾']},
+];
+function showReward(callback){
+ var R=REWARD_CHARS[Math.floor(Math.random()*REWARD_CHARS.length)],overlay=document.createElement('div');overlay.className='reward-overlay';
+ var wrap=document.createElement('div');wrap.style.cssText='position:relative;display:flex;align-items:center;justify-content:center;width:200px;height:200px';
+ var ring=document.createElement('div');ring.className='reward-ring';ring.style.cssText='position:absolute;top:10px;left:10px;border-radius:50%;width:180px;height:180px;border:3px solid rgba(241,196,15,.5);animation:ringExpand 1s ease-out forwards';
+ var char=document.createElement('div');char.className='reward-char';char.textContent=R.emoji;
+ for(var i=0;i<6;i++){var p=document.createElement('div');p.className='reward-particle';var ang=Math.random()*360;var d=80+Math.random()*60;
+  p.style.cssText='position:absolute;width:6px;height:6px;border-radius:50%;top:50%;left:50%;background:'+['#f1c40f','#e74c3c','#2ecc71','#3498db','#9b59b6','#e67e22'][i];
+  p.style.setProperty('--px',Math.cos(ang*Math.PI/180)*d+'px');p.style.setProperty('--py',Math.sin(ang*Math.PI/180)*d+'px');
+  p.style.animation='particleFly '+ (.8+Math.random()*.4)+'s ease-out forwards';p.style.animationDelay=Math.random()*.2+'s';wrap.appendChild(p)}
+ for(var i=0;i<8;i++){var s=document.createElement('div');s.className='reward-sparkle';var sp=R.sparkles[Math.floor(Math.random()*R.sparkles.length)];
+  s.textContent=sp;var tx=-80+Math.random()*160,ty=-100+Math.random()*80;
+  s.style.cssText='position:absolute;font-size:'+(12+Math.random()*10)+'px';s.style.setProperty('--tx',tx+'px');s.style.setProperty('--ty',ty+'px');
+  s.style.setProperty('--tr',(Math.random()*360-180)+'deg');s.style.animation='sparkleFly '+ (.5+Math.random()*.5)+'s ease-out forwards';s.style.animationDelay=Math.random()*.3+'s';wrap.appendChild(s)}
+ var glow=document.createElement('div');glow.className='reward-glow';glow.style.cssText='position:absolute;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(241,196,15,.2),transparent 70%);animation:glowPulse 1s ease-in-out infinite alternate';
+ wrap.appendChild(glow);wrap.appendChild(ring);wrap.appendChild(char);overlay.appendChild(wrap);document.body.appendChild(overlay);
+ setTimeout(function(){if(overlay.parentNode)overlay.parentNode.removeChild(overlay);if(callback)callback()},1300)
+}
+
+function checkAnswer(){
+ var q=GS.questions[GS.qi],ok=GS.filled===q.answer,fb=$('feedback');
+ if(ok){
+  GS.correct++;GS.newly.push(q.idiom);
+  showReward(function(){
+   fb.textContent='✅ '+q.idiom;fb.className='feedback correct';
+   var html='',inB=false;for(var i=0;i<q.display.length;i++){if(q.display[i]==='_'&&i+1<q.display.length&&q.display[i+1]==='_'){if(!inB){html+='<span style="color:#2ecc71;font-weight:bold">'+GS.filled+'</span>';inB=true}i++}else html+='<span>'+q.display[i]+'</span>'}
+   html+=' <span style="font-size:20px;color:rgba(255,255,255,.4);letter-spacing:0">（'+q.idiom+'）</span>';$('idiomDisplay').innerHTML=html;$('btnSubmit').disabled=true;$('optionsWrap').innerHTML='';
+   setTimeout(function(){GS.qi++;loadQuestion()},1200)
+  })
+ }else{
+  fb.textContent='❌ 不对哦！';fb.className='feedback wrong';
+  document.querySelectorAll('.blank.filled').forEach(function(b){b.classList.add('wrong')});
+  setTimeout(function(){GS.filled='';renderIdiom(GS.questions[GS.qi]);renderOptions(GS.questions[GS.qi]);$('btnSubmit').disabled=true},600)
+ }
+}
+
+function showRoundResult(){
+ var t=GS.questions.length,s=GS.correct,pc=s/t,timeSec=GS.elapsed;
+ var p=loadProgress(),mas={};if(p[GS.grade])for(var i=0;i<p[GS.grade].length;i++)mas[p[GS.grade][i]]=1;
+ for(var i=0;i<GS.newly.length;i++)mas[GS.newly[i]]=1;p[GS.grade]=Object.keys(mas);saveProgress(p);var r=IDIOMS[GS.grade].length-p[GS.grade].length;
+ // 提交成绩到平台（累计掌握总数作为分数）
+ if (USER && !USER.guest) {
+  var progress = loadProgress();
+  var totalMastered = 0;
+  var allGrades = ['1-2','3-4','5-6'];
+  for (var gi = 0; gi < allGrades.length; gi++) {
+   if (progress[allGrades[gi]]) totalMastered += progress[allGrades[gi]].length;
+  }
+  submitScoreToPlatform(totalMastered);
+ }
+ var icon,title,stars,msg;
+ if(pc>=1){icon='🏆';title='完美通关！';stars='🌟🌟🌟';msg='全部答对！'}else if(pc>=.8){icon='🎉';title='非常棒！';stars='🌟🌟';msg='答对 '+s+'/'+t}else if(pc>=.6){icon='👍';title='还不错！';stars='🌟';msg='答对 '+s+'/'+t}else{icon='💪';title='继续努力！';stars='';msg='答对 '+s+'/'+t}
+ $('resultIcon').textContent=icon;$('resultTitle').textContent=title;$('resultRound').textContent='第 '+GS.round+' 关';$('resultStars').textContent=stars;
+ $('resultScore').textContent='得分：'+s+'/'+t;$('resultTime').textContent='⏱️ 用时：'+formatTime(timeSec);
+ $('resultMsg').textContent=msg+'（还剩 '+r+' 题）';
+ var btn=$('btnNextRound');if(r<=0){btn.textContent='🎉 全部掌握！返回主页';btn.disabled=false;btn.onclick=function(){renderHome()}}else{btn.textContent='▶ 下一关'+(r<10?'（仅剩'+r+'题）':'');btn.disabled=false;btn.onclick=function(){nextRound()}}
+ switchScreen('screenRoundResult');spawnConfetti()
+}
+function nextRound(){
+ var p=loadProgress(),mas={};if(p[GS.grade])for(var i=0;i<p[GS.grade].length;i++)mas[p[GS.grade][i]]=1;
+ var pool=[],all=IDIOMS[GS.grade];for(var i=0;i<all.length;i++)if(!mas[all[i].idiom])pool.push(all[i]);
+ if(pool.length===0){alert('🎉 全部掌握！');renderHome();return}var c=Math.min(10,pool.length);GS.round++;
+ GS.questions=shuffle(pool.slice()).slice(0,c);GS.qi=0;GS.filled='';GS.correct=0;GS.newly=[];
+ $('roundBadge').textContent='第'+GS.round+'关';switchScreen('screenGame');
+ startTimer(); loadQuestion();
+}
+function confirmQuit(){
+ if(GS.qi>0&&GS.qi<GS.questions.length&&!confirm('已完成 '+GS.qi+'/'+GS.questions.length+' 题，退出丢失进度。确定？')) return;
+ stopTimer(); renderHome();
+}
+function spawnConfetti(){var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6','#e91e63','#00bcd4'],c=document.createElement('div');c.className='confetti';document.body.appendChild(c);for(var i=0;i<80;i++){var p=document.createElement('div');p.className='confetti-piece';p.style.left=Math.random()*100+'%';p.style.background=colors[Math.floor(Math.random()*colors.length)];p.style.animationDuration=(2+Math.random()*3)+'s';p.style.animationDelay=Math.random()*.8+'s';c.appendChild(p)}setTimeout(function(){c.remove()},5000)}
+
+// ═══════════════════════════════════════
+//  事件绑定
+// ═══════════════════════════════════════
+$('btnSubmit').addEventListener('click', checkAnswer);
+$('btnQuit').addEventListener('click', confirmQuit);
+$('btnNextRound').addEventListener('click', nextRound);
+$('btnGoHome').addEventListener('click', renderHome);
+$('btnReset').addEventListener('click', resetProgress);
+$('btnStandaloneGuest').addEventListener('click', doGuest);
+// ═══════════════════════════════════════
+//  启动 — 等待平台消息或进入游客模式
+// ═══════════════════════════════════════
+(function init(){
+ if (_isInIframe) {
+  // 在平台 iframe 中，等待平台发来用户信息
+  document.getElementById('loadingMsg').textContent = '正在连接平台...';
+  _initTimeout = setTimeout(function(){
+   // 超时则自动进入游客模式
+   document.getElementById('loadingMsg').textContent = '平台连接超时，进入体验模式';
+   doGuest();
+  }, 5000);
+ } else {
+  // 直接访问，进入游客模式
+  document.getElementById('loadingMsg').textContent = '提示：建议从 SPCLAW 平台打开本游戏以获得最佳体验';
+  setTimeout(doGuest, 800);
+ }
+})();
+</script>
+</body>
+</html>

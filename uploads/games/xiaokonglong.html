@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SPCLAW萌宠恐龙跑</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{overflow:hidden;background:#f7f7f7;font-family:'Microsoft YaHei',sans-serif}
+canvas{display:block}
+.ui{position:fixed;top:0;left:0;right:0;padding:8px 15px;display:flex;justify-content:space-between;align-items:center;z-index:10;pointer-events:none}
+.hud{background:rgba(255,255,255,.85);border:2px solid #e0e0e0;border-radius:12px;padding:4px 14px;pointer-events:auto}
+.hud-l{font-size:9px;color:#9e9e9e;font-weight:600}.hud-v{font-size:18px;font-weight:900;color:#424242}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+.card{background:linear-gradient(145deg,#fff,#fafafa);border:4px solid #e0e0e0;border-radius:24px;padding:28px;text-align:center;max-width:400px;width:90%;color:#333;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.card h1{font-size:28px;font-weight:900;color:#424242;margin-bottom:8px}
+.card h2{font-size:22px;font-weight:800;color:#616161;margin-bottom:12px}
+.score-big{font-size:48px;font-weight:900;color:#424242;margin:8px 0;font-family:'Courier New',monospace}
+.stats{display:flex;justify-content:center;gap:18px;margin:10px 0 16px}
+.stat{text-align:center}.stat-v{font-size:18px;font-weight:800;color:#424242}.stat-l{font-size:9px;color:#9e9e9e}
+.btn{border:none;cursor:pointer;border-radius:50px;font-weight:800;transition:all .15s}
+.btn-big{padding:14px 50px;font-size:18px;letter-spacing:3px;background:#424242;color:white;box-shadow:0 5px 0 #212121}
+.btn-sm{padding:10px 30px;font-size:14px;background:#424242;color:white;box-shadow:0 3px 0 #212121}
+.btn-ghost{padding:8px 20px;font-size:12px;background:#f5f5f5;color:#424242;border:2px solid #e0e0e0}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(2px);box-shadow:none}
+.btn-row{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.rules{background:#fafafa;border:2px solid #eee;border-radius:14px;padding:12px 16px;margin-bottom:14px;text-align:left}
+.rules div{font-size:12px;color:#555;margin-bottom:4px;display:flex;gap:6px}
+.rules b{color:#424242}
+.dino-row{display:flex;justify-content:center;gap:6px;margin-bottom:12px}
+.dino-opt{
+  font-size:36px;
+  padding:6px;
+  border:3px solid transparent;
+  border-radius:12px;
+  cursor:pointer;
+  display:inline-block;
+  transform:scaleX(-1);
+}
+.dino-opt.picked{border-color:#424242;background:#eee}
+.milestone{position:fixed;top:50%;left:50%;transform: translate(-50%,-50%);font-size:36px;font-weight:900;color:#424242;pointer-events:none;z-index:50;opacity:0;text-shadow:0 2px 8px rgba(0,0,0,.1)}
+.night-mode{background:#1a1a2e!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="ui" id="hud" style="display:none">
+<div class="hud"><div class="hud-l">分数</div><div class="hud-v" id="hScore">00000</div></div>
+<div class="hud"><div class="hud-l">最高</div><div class="hud-v" id="hBest">00000</div></div>
+<div class="hud" style="cursor:pointer;pointer-events:auto" onclick="pauseGame()">⏸️</div>
+</div>
+
+<div class="overlay" id="startScreen">
+<div class="card">
+      <h1 style="position:relative;">
+<h1>SPCLAW🦖 萌宠恐龙跑</h1>
+<div class="rules">
+<div style="text-align:center;font-weight:700;color:#424242;margin-bottom:6px">📖 玩法</div>
+<div><span>⬆️</span><span><b>空格/↑</b> 或点击屏幕 <b>跳跃</b></span></div>
+<div><span>⬇️</span><span><b>↓</b> 按住 <b>下蹲</b>（躲翼龙）</span></div>
+<div><span>🌙</span><span>每100分切换 <b>昼夜交替</b></span></div>
+<div><span>⭐</span><span>收集 <b>星星</b> 额外加分</span></div>
+<div><span>🛡️</span><span>吃 <b>护盾</b> 抵挡一次撞击</span></div>
+<div><span>🔥</span><span>速度越来越快，挑战极限！</span></div>
+</div>
+<div style="font-size:13px;font-weight:700;color:#424242;margin-bottom:6px">选择角色</div>
+<div class="dino-row" id="dinoRow"></div>
+<button class="btn btn-big" onclick="startGame()">开 始 游 戏</button>
+</div></div>
+
+<div class="overlay" id="pauseScreen" style="display:none">
+<div class="card">
+<h2>⏸️ 暂停</h2>
+<div class="btn-row" style="flex-direction:column;gap:10px">
+<button class="btn btn-sm" onclick="resumeGame()">▶️ 继续</button>
+<button class="btn btn-ghost" onclick="quitGame()">🏠 返回</button>
+</div>
+</div></div>
+
+<div class="overlay" id="endScreen" style="display:none">
+<div class="card">
+<h1>💥 GAME OVER</h1>
+<div class="score-big" id="finalScore">00000</div>
+<div id="newRecord" style="display:none;color:#ff6b6b;font-weight:700;font-size:14px;margin-bottom:8px">🎉 新纪录！</div>
+<div class="stats">
+<div class="stat"><div class="stat-v" id="fDist">0m</div><div class="stat-l">距离</div></div>
+<div class="stat"><div class="stat-v" id="fStars">0</div><div class="stat-l">星星</div></div>
+<div class="stat"><div class="stat-v" id="fSpeed">0</div><div class="stat-l">最终速度</div></div>
+</div>
+<div class="btn-row">
+<button class="btn btn-ghost" onclick="quitGame()">返回</button>
+<button class="btn btn-sm" onclick="startGame()">再来一次</button>
+</div>
+</div></div>
+
+<div class="milestone" id="milestone"></div>
+
+<script>
+// ====== 平台衔接 ======
+var _su=null,_sg=null;
+window.addEventListener('message',function(e){if(!e.data||e.data.type!=='spclaw_user')return;_su=e.data;_sg=e.data.gameId});
+function reportScore(s){if(!_sg||!window.parent||window.parent===window)return;window.parent.postMessage({type:'spclaw_score',gameId:_sg,score:s},'*')}
+
+var cv=document.getElementById('c'),cx=cv.getContext('2d');
+function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+window.addEventListener('resize',resize);resize();
+
+var DINOS=['🦖','🐰','🦊','🐸','🐼']
+var chosenDino='🦖';
+function initDinoRow(){
+    var box=document.getElementById('dinoRow');box.innerHTML='';
+    for(var i=0;i<DINOS.length;i++){
+        var s=document.createElement('span');
+        s.className='dino-opt'+(DINOS[i]===chosenDino?' picked':'');
+        s.textContent=DINOS[i];s.setAttribute('data-d',DINOS[i]);
+        s.onclick=function(){chosenDino=this.getAttribute('data-d');initDinoRow()};
+        box.appendChild(s);
+    }
+}
+
+initDinoRow();
+
+// ====== 游戏状态 ======
+var state='menu';
+var score=0,bestScore=0,distance=0,starsCollected=0;
+var speed=2,maxSpeed=10,speedInc=0.002;
+var groundY;
+var isNight=false,nightTimer=0;
+var shieldActive=false;
+
+// 玩家
+var P={x:0,y:0,w:40,h:50,vy:0,jumping:false,ducking:false,onGround:true};
+var GRAV=0.7,JFORCE=-14;
+var duckH=28,normalH=50;
+
+// 游戏对象
+var obstacles=[],clouds=[],collectibles=[],particles=[],groundDeco=[];
+var spawnT=0,cloudT=0,collectT=0,decoT=0;
+var frameCount=0;
+
+// 音效
+var ACtx=window.AudioContext||window.webkitAudioContext,actx;
+function initA(){if(!actx)actx=new ACtx()}
+function snd(f,d,t,v){if(!actx)return;var o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.type=t||'sine';o.frequency.setValueAtTime(f,actx.currentTime);g.gain.setValueAtTime(v||.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}
+
+// 输入
+var keys={};
+window.addEventListener('keydown',function(e){
+    keys[e.code]=true;
+    if(state==='playing'){
+        if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')doJump();
+    }
+    if(['Space','ArrowUp','ArrowDown'].indexOf(e.code)!==-1)e.preventDefault();
+});
+window.addEventListener('keyup',function(e){keys[e.code]=false;if(e.code==='ArrowDown'||e.code==='KeyS')P.ducking=false});
+
+cv.addEventListener('touchstart',function(e){
+    e.preventDefault();
+    if(state==='playing'){
+        var y=e.touches[0].clientY;
+        if(y>cv.height*0.6){P.ducking=true}
+        else{doJump()}
+    }
+});
+cv.addEventListener('touchend',function(){P.ducking=false});
+cv.addEventListener('click',function(){if(state==='playing')doJump()});
+
+function doJump(){
+    if(P.onGround){
+        P.vy=JFORCE;P.jumping=true;P.onGround=false;P.ducking=false;
+        snd(600,.1);snd(800,.06);
+        for(var i=0;i<4;i++)particles.push(mkP(P.x+P.w/2,P.y+P.h,'#9e9e9e'));
+    }
+}
+
+// 障碍类型
+var OBS_TYPES=[
+    {type:'cactus_s',emoji:'🌵',w:25,h:45,ground:true},
+    {type:'cactus_l',emoji:'🌵',w:35,h:55,ground:true},
+    {type:'rock',emoji:'🪨',w:40,h:30,ground:true},
+    {type:'skull',emoji:'💀',w:30,h:35,ground:true},
+    {type:'fire',emoji:'🔥',w:30,h:40,ground:true},
+    {type:'bird_low',emoji:'🦅',w:40,h:28,ground:false,flyH:45},
+    {type:'bird_high',emoji:'🦇',w:35,h:25,ground:false,flyH:85},
+    {type:'double',emoji:'🌵🌵',w:55,h:50,ground:true},
+];
+
+function spawnObstacle(){
+    var t;
+    if(score<50){
+        var easy=[0,1,2];
+        t=OBS_TYPES[easy[Math.floor(Math.random()*easy.length)]];
+    }else if(score<150){
+        var mid=[0,1,2,3,5];
+        t=OBS_TYPES[mid[Math.floor(Math.random()*mid.length)]];
+    }else{
+        t=OBS_TYPES[Math.floor(Math.random()*OBS_TYPES.length)];
+    }
+    var y=t.ground?groundY-t.h:groundY-t.h-(t.flyH||60);
+    obstacles.push({emoji:t.emoji,w:t.w,h:t.h,ground:t.ground,x:cv.width+50,y:y,type:t.type});
+}
+
+function spawnCloud(){
+    clouds.push({
+        x:cv.width+50,
+        y:20+Math.random()*80,
+        w:40+Math.random()*60,
+        speed:0.5+Math.random()*1
+    });
+}
+
+function spawnCollectible(){
+    var r=Math.random();
+    var type,emoji;
+    if(r<0.15){type='shield';emoji='🛡️'}
+    else{type='star';emoji='⭐'}
+    collectibles.push({
+        type:type,emoji:emoji,
+        x:cv.width+50,
+        y:groundY-60-Math.random()*50,
+        w:24,h:24
+    });
+}
+
+function spawnDeco(){
+    var emojis=['🌿','🌱','🍂','🪴','🌾'];
+    groundDeco.push({
+        emoji:emojis[Math.floor(Math.random()*emojis.length)],
+        x:cv.width+50,
+        y:groundY+5+Math.random()*15,
+        size:10+Math.random()*8
+    });
+}
+
+function mkP(x,y,color){
+    return{x:x,y:y,vx:(Math.random()-.5)*4,vy:-Math.random()*3-1,size:Math.random()*4+2,color:color,life:1,decay:Math.random()*.03+.02};
+}
+
+function overlap(x1,y1,w1,h1,x2,y2,w2,h2){
+    return x1<x2+w2&&x1+w1>x2&&y1<y2+h2&&y1+h1>y2;
+}
+
+function pad(n,len){var s=String(n);while(s.length<len)s='0'+s;return s}
+
+// ====== 绘制 ======
+function draw(){
+    var W=cv.width,H=cv.height;
+    groundY=H*0.78;
+    P.x=W*0.12;
+
+    // 背景
+    if(isNight){
+        var bg=cx.createLinearGradient(0,0,0,groundY);
+        bg.addColorStop(0,'#0d1b2a');bg.addColorStop(0.5,'#1b2838');bg.addColorStop(1,'#2d3436');
+        cx.fillStyle=bg;cx.fillRect(0,0,W,groundY);
+
+        cx.fillStyle='rgba(255,255,255,0.6)';
+        for(var i=0;i<30;i++){
+            var sx=((frameCount*0.1+i*97)%(W+20))-10;
+            var sy=(i*37+i*i*3)%((groundY-20))+10;
+            var ss=1+Math.sin(frameCount*.02+i)*.5;
+            cx.beginPath();cx.arc(sx,sy,ss,0,Math.PI*2);cx.fill();
+        }
+
+        cx.fillStyle='#f1c40f';
+        cx.beginPath();cx.arc(W-80,50,25,0,Math.PI*2);cx.fill();
+        cx.fillStyle='#0d1b2a';
+        cx.beginPath();cx.arc(W-72,45,22,0,Math.PI*2);cx.fill();
+    }else{
+        var bg=cx.createLinearGradient(0,0,0,groundY);
+        bg.addColorStop(0,'#87CEEB');bg.addColorStop(0.6,'#B0E0E6');bg.addColorStop(1,'#f0f0f0');
+        cx.fillStyle=bg;cx.fillRect(0,0,W,groundY);
+
+        cx.fillStyle='#ffd700';
+        cx.beginPath();cx.arc(W-80,50,20,0,Math.PI*2);cx.fill();
+        cx.fillStyle='rgba(255,215,0,0.15)';
+        cx.beginPath();cx.arc(W-80,50,35+Math.sin(frameCount*.03)*5,0,Math.PI*2);cx.fill();
+    }
+
+    cx.fillStyle=isNight?'rgba(255,255,255,0.08)':'rgba(255,255,255,0.7)';
+    for(var i=0;i<clouds.length;i++){
+        var cl=clouds[i];
+        cx.beginPath();cx.ellipse(cl.x,cl.y,cl.w,12,0,0,Math.PI*2);cx.fill();
+        cx.beginPath();cx.ellipse(cl.x-cl.w*.3,cl.y+5,cl.w*.5,8,0,0,Math.PI*2);cx.fill();
+        cx.beginPath();cx.ellipse(cl.x+cl.w*.3,cl.y+3,cl.w*.4,9,0,0,Math.PI*2);cx.fill();
+    }
+
+    cx.fillStyle=isNight?'#2d3436':'#e0e0e0';
+    cx.fillRect(0,groundY,W,3);
+
+    cx.fillStyle=isNight?'#3d3d3d':'#bdbdbd';
+    for(var i=0;i<groundDeco.length;i++){
+        var d=groundDeco[i];
+        cx.font=d.size+'px serif';
+        cx.globalAlpha=isNight?0.3:0.5;
+        cx.fillText(d.emoji,d.x,d.y);
+    }
+    cx.globalAlpha=1;
+
+    cx.fillStyle=isNight?'rgba(255,255,255,0.03)':'rgba(0,0,0,0.03)';
+    for(var i=0;i<50;i++){
+        var gx=((frameCount*speed+i*37)%(W+20))-10;
+        cx.fillRect(gx,groundY+4,Math.random()*15+5,1);
+    }
+
+    var gfill=cx.createLinearGradient(0,groundY,0,H);
+    if(isNight){gfill.addColorStop(0,'#2d3436');gfill.addColorStop(1,'#1a1a2e')}
+    else{gfill.addColorStop(0,'#e8e8e8');gfill.addColorStop(1,'#d0d0d0')}
+    cx.fillStyle=gfill;cx.fillRect(0,groundY+3,W,H-groundY);
+
+    cx.font='22px serif';
+    for(var i=0;i<collectibles.length;i++){
+        var c=collectibles[i];
+        var bob=Math.sin(frameCount*.08+c.x*.01)*4;
+        cx.fillText(c.emoji,c.x,c.y+bob);
+        if(c.type==='shield'){
+            cx.strokeStyle='rgba(162,155,254,0.3)';cx.lineWidth=2;
+            cx.beginPath();cx.arc(c.x+c.w/2,c.y+c.h/2+bob,16+Math.sin(frameCount*.1)*3,0,Math.PI*2);cx.stroke();
+        }else{
+            cx.strokeStyle='rgba(255,215,0,0.25)';cx.lineWidth=1;
+            cx.beginPath();cx.arc(c.x+c.w/2,c.y+c.h/2+bob,14,0,Math.PI*2);cx.stroke();
+        }
+    }
+
+    for(var i=0;i<obstacles.length;i++){
+        var o=obstacles[i];
+        var sz=o.type==='double'?18:Math.max(o.w,o.h)*0.7;
+        cx.font=sz+'px serif';
+        cx.fillText(o.emoji,o.x,o.y+o.h-3);
+    }
+
+    // 玩家（已修复水平翻转）
+    var dinoH=P.ducking?duckH:normalH;
+    var dinoY=P.ducking?(groundY-duckH):P.y;
+
+    cx.save();
+    if(P.ducking){
+        cx.translate(P.x+P.w/2,dinoY+dinoH);
+        cx.scale(-1.3,0.6);
+        cx.font='32px serif';
+        cx.fillText(chosenDino,-16,-5);
+    }else{
+        cx.translate(P.x + 30, dinoY + dinoH - 5);
+        cx.scale(-1, 1);
+        cx.font='36px serif';
+        cx.fillText(chosenDino,-30,0);
+    }
+    cx.restore();
+
+    if(shieldActive){
+        cx.strokeStyle='rgba(162,155,254,0.4)';cx.lineWidth=3;
+        cx.beginPath();cx.arc(P.x+P.w/2,dinoY+dinoH/2,32+Math.sin(frameCount*.1)*4,0,Math.PI*2);cx.stroke();
+        cx.strokeStyle='rgba(162,155,254,0.15)';cx.lineWidth=2;
+        cx.beginPath();cx.arc(P.x+P.w/2,dinoY+dinoH/2,40+Math.sin(frameCount*.08)*5,0,Math.PI*2);cx.stroke();
+    }
+
+    if(state==='playing'&&P.onGround){
+        if(frameCount%3===0){
+            particles.push({
+                x:P.x+Math.random()*10,y:groundY,
+                vx:-1-Math.random(),vy:-Math.random()*1.5,
+                size:Math.random()*3+1,
+                color:isNight?'rgba(255,255,255,0.2)':'rgba(0,0,0,0.1)',
+                life:0.5,decay:0.03
+            });
+        }
+    }
+
+    for(var i=0;i<particles.length;i++){
+        var p=particles[i];
+        cx.globalAlpha=p.life;cx.fillStyle=p.color;
+        cx.beginPath();cx.arc(p.x,p.y,p.size,0,Math.PI*2);cx.fill();
+    }
+    cx.globalAlpha=1;
+
+    cx.strokeStyle=isNight?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';
+    cx.lineWidth=1;
+    for(var i=0;i<20;i++){
+        var lx=((frameCount*speed*0.5+i*70)%(W+70))-35;
+        cx.beginPath();cx.moveTo(lx,groundY+6);cx.lineTo(lx+20+Math.random()*15,groundY+6);cx.stroke();
+    }
+
+    if(speed>10){
+        var alpha=(speed-10)/10*0.15;
+        cx.strokeStyle=isNight?'rgba(255,255,255,'+alpha+')':'rgba(0,0,0,'+alpha+')';
+        cx.lineWidth=1;
+        for(var i=0;i<8;i++){
+            var ly=P.y+Math.random()*P.h;
+            cx.beginPath();cx.moveTo(P.x-10-Math.random()*40,ly);cx.lineTo(P.x-15-Math.random()*60,ly);cx.stroke();
+        }
+    }
+}
+
+// ====== 更新 ======
+function update(){
+    if(state!=='playing')return;
+    frameCount++;
+
+    if(speed<maxSpeed)speed+=speedInc;
+    distance+=speed*0.1;
+    score=Math.floor(distance);
+
+    nightTimer++;
+    if(nightTimer>=600){
+        nightTimer=0;
+        isNight=!isNight;
+        showMilestone(isNight?'🌙 夜晚降临':'☀️ 天亮了');
+    }
+
+    if(score>0&&score%100===0&&frameCount%60<2){
+        showMilestone('🎉 '+score+'分！');
+        snd(800,.1);snd(1000,.08);snd(1200,.06);
+    }
+
+    if(keys['ArrowDown']||keys['KeyS']){
+        if(P.onGround)P.ducking=true;
+        if(!P.onGround)P.vy+=0.5;
+    }else{
+        P.ducking=false;
+    }
+
+    if(!P.onGround){
+        P.vy+=GRAV;P.y+=P.vy;
+        if(P.y>=groundY-normalH){
+            P.y=groundY-normalH;P.vy=0;P.onGround=true;P.jumping=false;
+        }
+    }
+
+    spawnT++;
+    var spawnRate=Math.max(30,120-speed*5);
+    if(spawnT>=spawnRate){spawnT=0;spawnObstacle()}
+
+    cloudT++;
+    if(cloudT>=100+Math.random()*100){cloudT=0;spawnCloud()}
+
+    collectT++;
+    if(collectT>=80+Math.random()*60){collectT=0;spawnCollectible()}
+
+    decoT++;
+    if(decoT>=30+Math.random()*20){decoT=0;spawnDeco()}
+
+    for(var i=0;i<obstacles.length;i++)obstacles[i].x-=speed;
+    obstacles=obstacles.filter(function(o){return o.x>-80});
+
+    for(var i=0;i<clouds.length;i++)clouds[i].x-=clouds[i].speed;
+    clouds=clouds.filter(function(c){return c.x>-100});
+
+    for(var i=0;i<collectibles.length;i++)collectibles[i].x-=speed;
+    collectibles=collectibles.filter(function(c){return c.x>-40});
+
+    for(var i=0;i<groundDeco.length;i++)groundDeco[i].x-=speed*0.8;
+    groundDeco=groundDeco.filter(function(d){return d.x>-30});
+
+    var pH=P.ducking?duckH:normalH;
+    var pY=P.ducking?(groundY-duckH):P.y;
+
+    collectibles=collectibles.filter(function(c){
+        if(overlap(P.x+5,pY+5,P.w-10,pH-10,c.x,c.y,c.w,c.h)){
+            if(c.type==='shield'){
+                shieldActive=true;
+                snd(500,.12,'triangle');snd(700,.08,'triangle');
+                showMilestone('🛡️ 护盾！');
+            }else{
+                score+=50;starsCollected++;
+                snd(800,.08);snd(1200,.06);
+            }
+            for(var j=0;j<6;j++)particles.push(mkP(c.x+c.w/2,c.y+c.h/2,c.type==='shield'?'#a29bfe':'#ffd700'));
+            return false;
+        }
+        return true;
+    });
+
+    for(var i=0;i<obstacles.length;i++){
+        var o=obstacles[i];
+        if(!o.ground&&P.ducking)continue;
+
+        if(overlap(P.x+8,pY+8,P.w-16,pH-16,o.x+5,o.y+5,o.w-10,o.h-10)){
+            if(shieldActive){
+                shieldActive=false;
+                obstacles.splice(i,1);
+                snd(300,.15,'sawtooth',.08);
+                for(var j=0;j<10;j++)particles.push(mkP(o.x+o.w/2,o.y+o.h/2,'#a29bfe'));
+                showMilestone('🛡️ 护盾挡住了！');
+                break;
+            }
+            gameOver();
+            return;
+        }
+    }
+
+    for(var i=0;i<particles.length;i++){
+        var p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.life-=p.decay;
+    }
+    particles=particles.filter(function(p){return p.life>0});
+
+    document.getElementById('hScore').textContent=pad(score,5);
+    document.getElementById('hBest').textContent=pad(bestScore,5);
+}
+
+function showMilestone(text){
+    var el=document.getElementById('milestone');
+    el.textContent=text;
+    el.style.opacity='1';
+    el.style.transition='none';
+    el.style.transform='translate(-50%,-50%) scale(0.5)';
+    setTimeout(function(){
+        el.style.transition='all 0.3s ease';
+        el.style.transform='translate(-50%,-50%) scale(1)';
+    },10);
+    setTimeout(function(){
+        el.style.transition='opacity 0.5s';
+        el.style.opacity='0';
+    },1500);
+}
+
+// ====== 流程 ======
+function startGame(){
+    initA();resize();
+    state='playing';
+    score=0;distance=0;starsCollected=0;
+    speed=4;isNight=false;nightTimer=0;
+    shieldActive=false;frameCount=0;
+    obstacles=[];clouds=[];collectibles=[];particles=[];groundDeco=[];
+    spawnT=0;cloudT=0;collectT=0;decoT=0;
+
+    groundY=cv.height*0.78;
+    P.y=groundY-normalH;P.vy=0;
+    P.jumping=false;P.ducking=false;P.onGround=true;
+
+    document.getElementById('startScreen').style.display='none';
+    document.getElementById('endScreen').style.display='none';
+    document.getElementById('pauseScreen').style.display='none';
+    document.getElementById('hud').style.display='flex';
+
+    for(var i=0;i<5;i++){clouds.push({x:Math.random()*cv.width,y:20+Math.random()*80,w:40+Math.random()*60,speed:0.5+Math.random()*1})}
+    for(var i=0;i<10;i++){
+        var emojis=['🌿','🌱','🍂','🪴','🌾'];
+        groundDeco.push({emoji:emojis[Math.floor(Math.random()*5)],x:Math.random()*cv.width,y:groundY+5+Math.random()*15,size:10+Math.random()*8});
+    }
+}
+
+function gameOver(){
+    state='dead';
+    snd(150,.4,'sawtooth',.1);snd(100,.5,'square',.08);
+
+    var isNew=score>bestScore;
+    if(isNew)bestScore=score;
+
+    reportScore(score);
+
+    for(var i=0;i<20;i++){
+        particles.push(mkP(P.x+P.w/2,P.y+P.h/2,['#424242','#9e9e9e','#e0e0e0','#ff6b6b'][Math.floor(Math.random()*4)]));
+    }
+
+    setTimeout(function(){
+        document.getElementById('hud').style.display='none';
+        document.getElementById('finalScore').textContent=pad(score,5);
+        document.getElementById('fDist').textContent=Math.floor(distance)+'m';
+        document.getElementById('fStars').textContent=starsCollected;
+        document.getElementById('fSpeed').textContent=(Math.floor(speed*10)/10).toString();
+        document.getElementById('newRecord').style.display=isNew?'block':'none';
+        document.getElementById('endScreen').style.display='flex';
+    },800);
+}
+
+function pauseGame(){if(state==='playing'){state='paused';document.getElementById('pauseScreen').style.display='flex'}}
+function resumeGame(){state='playing';document.getElementById('pauseScreen').style.display='none'}
+function quitGame(){
+    state='menu';
+    document.getElementById('pauseScreen').style.display='none';
+    document.getElementById('endScreen').style.display='none';
+    document.getElementById('hud').style.display='none';
+    document.getElementById('startScreen').style.display='flex';
+    isNight=false;
+}
+
+function loop(){
+    if(state==='playing'||state==='dead'){update();draw()}
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

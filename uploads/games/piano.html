@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPCLAW 钢琴块</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            position: relative;
+            max-width: 95vw;
+        }
+        h1 { color: #667eea; margin-bottom: 15px; font-size: 2em; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1); }
+        .controls { margin-bottom: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s; color: white; }
+        .btn-easy { background: #4CAF50; }
+        .btn-medium { background: #FF9800; }
+        .btn-hard { background: #f44336; }
+        .btn-start { background: #2196F3; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); }
+        .score-board { display: flex; justify-content: space-around; margin-bottom: 15px; font-size: 16px; color: #333; }
+        .score-item { background: #f0f0f0; padding: 8px 15px; border-radius: 8px; min-width: 100px; }
+        .score-label { font-weight: bold; color: #667eea; }
+        #gameCanvas { border: 3px solid #667eea; border-radius: 10px; background: #1a1a2e; display: block; margin: 0 auto; position: relative; }
+        .key-guide { display: flex; justify-content: center; gap: 5px; margin-top: 15px; }
+        .key-box { width: 40px; height: 40px; background: #333; color: white; border-radius: 5px; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 16px; transition: all 0.1s; }
+        .key-box.active { background: #4CAF50; transform: scale(0.95); }
+        .instructions { margin-top: 10px; color: #666; font-size: 13px; }
+        .game-over { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.95); padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); display: none; z-index: 100; }
+        .game-over h2 { color: #f44336; margin-bottom: 20px; }
+        .game-over p { font-size: 18px; margin-bottom: 20px; }
+        .watermark { margin-top: 10px; color: rgba(102, 126, 234, 0.3); font-size: 12px; font-weight: bold; font-family: 'Arial', sans-serif; text-align: center; letter-spacing: 2px; }
+        .music-toggle { position: absolute; top: 10px; right: 5px; background: transparent; border: none; cursor: pointer; font-size: 20px; color: #667eea; transition: all 0.3s; padding: 0; width: auto; height: auto; z-index: 200; }
+        .music-toggle:hover { transform: scale(1.1); }
+        .music-toggle.muted { opacity: 0.4; color: #999; }
+        
+
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎹 SPCLAW 钢琴块</h1>
+        <button class="music-toggle" id="musicToggle" onclick="toggleMusic(event)">🔊</button>
+        <div class="controls">
+            <button class="btn btn-easy" onclick="startGame('easy')">简单</button>
+            <button class="btn btn-medium" onclick="startGame('medium')">中等</button>
+            <button class="btn btn-hard" onclick="startGame('hard')">困难</button>
+        </div>
+        <div class="score-board">
+            <div class="score-item">
+                <span class="score-label">分数:</span> <span id="score">0</span>
+            </div>
+            <div class="score-item">
+                <span class="score-label">等级:</span> <span id="difficulty">请选择</span>
+            </div>
+            <div class="score-item">
+                <span class="score-label">最高分:</span> <span id="highScore">0</span>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="300" height="500"></canvas>
+        <div class="key-guide">
+            <div class="key-box" id="key-s">S</div>
+            <div class="key-box" id="key-d">D</div>
+            <div class="key-box" id="key-f">F</div>
+            <div class="key-box" id="key-j">J</div>
+            <div class="key-box" id="key-k">K</div>
+            <div class="key-box" id="key-l">L</div>
+        </div>
+        <div class="instructions">
+            <p>当方块到达底线时，按下对应的按键 (S D F J K L)</p>
+            <p>错过或按错游戏结束</p>
+        </div>
+        <div class="watermark">李老师工作室</div>
+    </div>
+    <div class="game-over" id="gameOver">
+        <h2>游戏结束!</h2>
+        <p>你的分数: <span id="finalScore">0</span></p>
+        <button class="btn btn-start" onclick="restartGame()">重新开始</button>
+    </div>
+
+    <script>
+        // ========== 平台成绩对接 ==========
+        let _spclaw_gameId = null;
+        let _spclaw_userId = null;
+        let _spclaw_isGuest = true;
+        window.addEventListener('message', function(e) {
+            if (e.data && e.data.type === 'spclaw_user') {
+                _spclaw_gameId = e.data.gameId;
+                _spclaw_userId = e.data.userId || 0;
+                _spclaw_isGuest = e.data.isGuest !== false;
+            }
+        });
+        function _submitScore(pts) {
+            if (_spclaw_isGuest || !_spclaw_gameId || !_spclaw_userId) return;
+            window.parent.postMessage({type:'spclaw_score', gameId:_spclaw_gameId, score:pts}, '*');
+        }
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const difficultyElement = document.getElementById('difficulty');
+        const highScoreElement = document.getElementById('highScore');
+        const gameOverElement = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+        const musicToggle = document.getElementById('musicToggle');
+        const laneCount = 6;
+        const laneWidth = canvas.width / laneCount;
+        const lineY = canvas.height - 30;
+        const keys = ['s', 'd', 'f', 'j', 'k', 'l'];
+        const keyMap = { 's': 0, 'd': 1, 'f': 2, 'j': 3, 'k': 4, 'l': 5 };
+
+        // 音符频率 (C大调)
+        const noteFrequencies = {
+            's': 261.63, // C4
+            'd': 293.66, // D4
+            'f': 329.63, // E4
+            'j': 349.23, // F4
+            'k': 392.00, // G4
+            'l': 440.00  // A4
+        };
+
+        // 《我和我的祖国》主旋律
+        const melody = [
+            6, 5, 3, 5, 6, 5, 3, 2, 1, 2, 3, 2, 1, 2, 3, 5,
+            6, 5, 3, 5, 6, 5, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2,
+            3, 5, 6, 5, 3, 5, 6, 5, 3, 2, 1, 2, 3, 2, 1, 2,
+            1, 2, 3, 5, 6, 5, 3, 5, 6, 5, 3, 2, 1, 2, 1, 2, 3, 2, 1, 2, 3, 5
+        ];
+
+        let backgroundMusicIndex = 0;
+        let backgroundMusicTimer = null;
+        let bgMusicSpeed = 500;
+        
+        let audioContext = null;
+        let isMusicEnabled = true;
+        let isAudioInitialized = false;
+        let blocks = [];
+        let score = 0;
+        let gameLoop = null;
+        let spawnLoop = null;
+        let gameSpeed = 3;
+        let spawnRate = 1000;
+        let currentDifficulty = '';
+        let highScore = localStorage.getItem('pianoHighScore') || 0;
+        let isPlaying = false;
+
+        highScoreElement.textContent = highScore;
+
+        // 初始化音频上下文（必须在用户交互后调用）
+        function initAudio() {
+            if (!audioContext) {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    isAudioInitialized = true;
+                } catch (e) {
+                    console.error("AudioContext init failed:", e);
+                }
+            } else if (audioContext.state === 'suspended') {
+                audioContext.resume();
+                isAudioInitialized = true;
+            }
+        }
+
+
+
+        function numToKey(num) {
+            const map = {1: 's', 2: 'd', 3: 'f', 4: 'j', 5: 'k', 6: 'l', 7: 's'};
+            return map[num] || 's';
+        }
+
+        function startBackgroundMusic() {
+            if (!isMusicEnabled || !audioContext || !isAudioInitialized) return;
+            clearInterval(backgroundMusicTimer);
+            backgroundMusicIndex = 0;
+            
+            switch(currentDifficulty) {
+                case 'easy': bgMusicSpeed = 600; break;
+                case 'medium': bgMusicSpeed = 450; break;
+                case 'hard': bgMusicSpeed = 350; break;
+            }
+            
+            backgroundMusicTimer = setInterval(() => {
+                if (!isPlaying || !isMusicEnabled || !isAudioInitialized) return;
+                const noteNum = melody[backgroundMusicIndex];
+                const freqMap = {1: 261.63, 2: 293.66, 3: 329.63, 4: 349.23, 5: 392.00, 6: 440.00, 7: 493.88};
+                const frequency = freqMap[noteNum];
+                if (frequency) {
+                    playNoteByFreq(frequency);
+                }
+                ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+                for (let i = 0; i < laneCount; i++) {
+                    ctx.fillRect(i * laneWidth + 2, lineY + 5, laneWidth - 4, 30);
+                }
+                backgroundMusicIndex = (backgroundMusicIndex + 1) % melody.length;
+            }, bgMusicSpeed);
+        }
+
+        function playNoteByFreq(frequency) {
+            if (!isMusicEnabled || !audioContext || !isAudioInitialized) return;
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.6);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.6);
+        }
+
+        function stopBackgroundMusic() {
+            clearInterval(backgroundMusicTimer);
+        }
+
+        function playNote(lane) {
+            if (!isMusicEnabled || !audioContext || !isAudioInitialized) return;
+            const frequency = noteFrequencies[keys[lane]];
+            if (!frequency) return;
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        function toggleMusic(event) {
+            if (event) event.stopPropagation();
+            if (!isAudioInitialized) initAudio();
+            
+            isMusicEnabled = !isMusicEnabled;
+            if (isMusicEnabled) {
+                musicToggle.textContent = '🔊';
+                musicToggle.classList.remove('muted');
+                if (isPlaying) startBackgroundMusic();
+            } else {
+                musicToggle.textContent = '🔇';
+                musicToggle.classList.add('muted');
+                stopBackgroundMusic();
+            }
+        }
+
+        function initGame() {
+            blocks = [];
+            score = 0;
+            scoreElement.textContent = score;
+            gameOverElement.style.display = 'none';
+            isPlaying = false;
+            draw();
+        }
+
+        function startGame(difficulty) {
+            if (gameLoop) {
+                clearInterval(gameLoop);
+                clearInterval(spawnLoop);
+                stopBackgroundMusic();
+            }
+            
+            currentDifficulty = difficulty;
+            switch(difficulty) {
+                case 'easy': gameSpeed = 2; spawnRate = 1200; difficultyElement.textContent = '简单'; break;
+                case 'medium': gameSpeed = 3.5; spawnRate = 900; difficultyElement.textContent = '中等'; break;
+                case 'hard': gameSpeed = 5; spawnRate = 600; difficultyElement.textContent = '困难'; break;
+            }
+            
+            initGame();
+            isPlaying = true;
+            gameLoop = setInterval(update, 16);
+            spawnLoop = setInterval(spawnBlock, spawnRate);
+            
+            if (isMusicEnabled && isAudioInitialized) {
+                startBackgroundMusic();
+            }
+        }
+
+        function restartGame() {
+            startGame(currentDifficulty);
+        }
+
+        function spawnBlock() {
+            if (!isPlaying) return;
+            const lane = Math.floor(Math.random() * laneCount);
+            blocks.push({ lane: lane, y: -40, hit: false, color: `hsl(${lane * 60}, 70%, 60%)` });
+        }
+
+        function update() {
+            if (!isPlaying) return;
+            for (let i = blocks.length - 1; i >= 0; i--) {
+                blocks[i].y += gameSpeed;
+                if (blocks[i].y > lineY + 55 && !blocks[i].hit) {
+                    gameOver();
+                    return;
+                }
+                if (blocks[i].y > canvas.height) {
+                    blocks.splice(i, 1);
+                }
+            }
+            draw();
+        }
+
+        function draw() {
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = '#2a2a3e';
+            ctx.lineWidth = 2;
+            for (let i = 1; i < laneCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * laneWidth, 0);
+                ctx.lineTo(i * laneWidth, canvas.height);
+                ctx.stroke();
+            }
+            
+            ctx.strokeStyle = '#f44336';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, lineY);
+            ctx.lineTo(canvas.width, lineY);
+            ctx.stroke();
+            
+            blocks.forEach(block => {
+                if (block.hit) return;
+                const x = block.lane * laneWidth;
+                ctx.fillStyle = block.color;
+                ctx.fillRect(x + 2, block.y, laneWidth - 4, 36);
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x + 2, block.y, laneWidth - 4, 36);
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(keys[block.lane].toUpperCase(), x + laneWidth / 2, block.y + 24);
+            });
+            
+            keys.forEach((key, index) => {
+                const x = index * laneWidth;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(x + 2, lineY + 5, laneWidth - 4, 30);
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(key.toUpperCase(), x + laneWidth / 2, lineY + 25);
+            });
+        }
+
+        function handleInput(key) {
+            if (!isPlaying) return;
+            const lane = keyMap[key.toLowerCase()];
+            if (lane === undefined) return;
+            
+            const hitZone = 40;
+            const hitBlock = blocks.find(block => 
+                block.lane === lane && 
+                !block.hit && 
+                block.y + 36 >= lineY - hitZone && 
+                block.y <= lineY + hitZone
+            );
+            
+            if (hitBlock) {
+                hitBlock.hit = true;
+                score += 10;
+                scoreElement.textContent = score;
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreElement.textContent = highScore;
+                    localStorage.setItem('pianoHighScore', highScore);
+                }
+                playNote(lane);
+                const keyBox = document.getElementById(`key-${key.toLowerCase()}`);
+                keyBox.classList.add('active');
+                setTimeout(() => keyBox.classList.remove('active'), 100);
+                blocks = blocks.filter(b => b !== hitBlock);
+            } else {
+                gameOver();
+            }
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(gameLoop);
+            clearInterval(spawnLoop);
+            stopBackgroundMusic();
+            gameLoop = null;
+            spawnLoop = null;
+            finalScoreElement.textContent = score;
+            gameOverElement.style.display = 'block';
+            _submitScore(score);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (keys.includes(e.key.toLowerCase())) {
+                e.preventDefault();
+                if (!isAudioInitialized) initAudio();
+                handleInput(e.key);
+            }
+        });
+
+        // 初始绘制
+        initGame();
+    </script>
+</body>
+</html>
